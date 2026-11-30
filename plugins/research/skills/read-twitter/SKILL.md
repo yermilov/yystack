@@ -47,6 +47,13 @@ are facts about **X**, not about any one browser tool. Use whatever browser-auto
 has; tool names below are written generically (navigate, read the page, run a page script, screenshot,
 scroll with real input events).
 
+- **"No browser" is something you CHECK, not something you assume because no browser tool is in
+  view.** On a host that defers tools, the browser tools are absent until you load them, and that
+  looks exactly like a host without a browser. Load them, then ask the host which browsers are
+  connected. Take the no-browser branch only if that list is empty or the one connected browser
+  will not drive. Measured on one host (30.11.2026): three runs went straight to the public
+  endpoints and reported "replies not collected: no logged-in browser". An hour earlier, on the
+  same host, another run had driven a connected, signed-in browser through X.
 - **No browser at all** → with a shell and Bun you can still read one public post (a shell without
   Bun: `curl` the two endpoints in the web-fetch branch below):
   `bun run "SKILLDIR/scripts/x-post.ts" "<URL or id>"` (SKILLDIR is the folder this SKILL.md was
