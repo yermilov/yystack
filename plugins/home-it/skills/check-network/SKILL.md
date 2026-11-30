@@ -22,7 +22,7 @@ an exact host that fails only at home, take the DNS fast path before running irr
 For performance, work the four layers below and measure before recommending: the fix that feels
 obvious (buy an extender) is usually the *worst* option. For drop-outs that every device sees at
 once, prove or rule out router reboots (§2a) before blaming the ISP; drops on one device only start
-from that device and the access point serving it (§2a, first ruling). The goal is a verified repair,
+from that device and the access point serving it (§2a, «which devices drop»). The goal is a verified repair,
 or a ranked recommendation backed by measurements, not a shopping spree.
 
 The four layers, outermost to innermost:
@@ -76,23 +76,28 @@ failure this block exists to prevent.
 6. Measure wired into the router over Ethernet (§1). **It is its own item because it is the control,
    and the control is what gets skipped**; one "measure the baseline" item would hide that
 7. Localize the bottleneck to a layer (§2). Close naming which layer each gap pointed at
-8. On drop-outs: prove or rule out router reboots (§2a); drops on one device only close this item
-   as "one device only — <client or its node>" per §2a's first ruling, naming the serving node and
-   that device's measured link quality and negotiated rate (§1); this replaces the close below. Otherwise close naming the logging span and host, the
-   boots seen, which were confirmed from the client side, which were discarded as handling, the load
-   comparison and, when boots were seen, whether the power test was proposed. With no reboot, close
-   on §2a's ping-log verdict instead: local (gateway lost too; no ISP ticket) or WAN (gaps on both
-   public IPs, with the router's WAN log; the ISP ticket drafted for the owner). A logger still running at the end (started
-   only with the owner's OK, on their machine) closes as "logging since <time> on <host>, verdict
-   pending — stop it with <how>"
+8. On drop-outs: prove or rule out router reboots (§2a). Close it by the first case that applies:
+   - **drops on one device only** → "one device only — <client or its node>" per §2a's «which
+     devices drop» check, naming the serving node and that device's measured link quality and
+     negotiated rate (§1);
+   - **boots seen or ruled out** → the logging span and host, the boots seen, which were confirmed
+     from the client side, which were discarded as handling, the load comparison and, when boots
+     were seen, whether the power test was proposed. With no reboot, add §2a's ping-log verdict:
+     local (gateway lost too; no ISP ticket) or WAN (gaps on both public IPs, with the router's WAN
+     log; the ISP ticket drafted for the owner);
+   - **a logger still running at the end** (started only with the owner's OK, on their machine) →
+     "logging since <time> on <host>, verdict pending — stop it with <how>"
 9. Inspect the router admin UI (§3). Close naming each setting you actually read: an unenumerated
    "looked at the router" hides the one setting that was the answer
 10. On a cellular WAN: grade the radio signal and the reconnect rate (§3a). Close naming the RSRP /
     RSRQ / SINR grade and the reconnects per hour
-11. Repair or recommend (§4; on the DNS branch, the fast path's step 4)
+11. Repair or recommend (§4; on the DNS branch, the fast path's step 4; on drop-outs, §2a's power
+    test or ISP ticket, or the one-device client fix; on cellular, §3a's placement, then the probe)
 12. Verify: re-measure at the affected spot and report before/after (§4; on the DNS branch, the fast
     path's step 5). On the DNS branch, close naming the end-to-end control on the affected device and
-    each per-device override restored and read back (or none set)
+    each per-device override restored and read back (or none set). When the fault was drop-outs
+    (cellular reconnects included), also close with one of §4 Verify's three drop-out outcomes:
+    before/after over the logged window, "verification pending", or "drop-out fix unverified"
 
 Items 4–6 are one item per **position**, not per metric. Each closes naming the four measurements §1
 asks for at that spot (loss+latency · throughput+bufferbloat · link quality/rate · client sanity), or
@@ -111,15 +116,16 @@ owner can read §3's settings back to you: ask for them, and close it naming wha
 A step a branch makes moot is completed with that reason, not left open:
 
 - no admin session AND the owner cannot read the settings back to you (§3) → item 9;
+- no host fails to resolve → item 3;
 - no drop-outs reported → item 8;
 - a wired WAN rather than a cellular one → item 10;
-- a DNS-only fault, or drop-outs, with no speed complaint → items 4–7;
+- a DNS-only fault, or drop-outs, with no speed complaint → items 4–7 (the §1 readings item 8 and
+  §2a still need — link quality, rate, the ping series — are taken and reported under item 8);
 - the DNS branch → item 9 closes naming the router settings the fast path's step 3 read, or, when
   step 1 ended at the name's source or at the client, with that reason;
 - a down-right-now run that finished in § Down right now (restored or handed to the ISP) → items
-  3–10, while items 11–12 close with § Down right now's repair and re-test;
-- a down-right-now run reclassified as DNS, drop-outs or one device → none of the line above: that
-  branch's items stay open and close by its own rules.
+  3–10, while items 11–12 close with § Down right now's repair and re-test. A run reclassified from
+  there as DNS, drop-outs or one device does not take this line: that branch's items stay open.
 
 **No device that can take a cable** (a phone-only home, a laptop with no port or adapter)
 closes item 6 with that reason, and says what stays unproven: Wi-Fi versus upstream. Read the
@@ -143,7 +149,7 @@ the ping and DNS checks, since a block can stop web traffic while both pass. The
   (step 1's first hop), its proxy and VPN, any Private DNS or manual DNS it set (§ DNS fast path,
   `references/measurement-commands.md` § Reading back a per-device DNS override), its security
   software and its clock. If it is still offline, or
-  it keeps dropping, go to §2a's first ruling: the access point or mesh node serving it.
+  it keeps dropping, go to §2a's «which devices drop» check: the access point or mesh node serving it.
 
 1. **Test each hop on its own.** This device's link (Wi-Fi joined or cable up, an address from the
    router); the gateway (ping, or its admin page if it ignores ping); two public IPs (1.1.1.1 and
@@ -319,6 +325,7 @@ Record numbers for each spot. **The gaps between the three positions are the dia
 | slow | fast | fast | the **Wi-Fi path**: distance, walls, or a wireless-backhauled extender |
 | slow | slow | fast | the **wireless segment**, but not yet *which end*: the AP (generation, channel, width, band steering) **or** the client's radio/driver/band choice. Compare the link quality and negotiated rate against another device on the same AP |
 | slow | slow | slow | **not the Wi-Fi**, but confirm the test path before escalating (below) |
+| fast | fast | fast | **not reproducing now**: re-run §1's throughput and loaded latency at the affected spot when it is slow again (or have the owner run them then); add §2a's logger, with their OK, only for drop-outs or latency spikes |
 
 ⚠️ **The third row is the one that misleads.** Before blaming the router, WAN link or ISP, rule out
 the wired test path itself: the USB adapter or dock, the client's Ethernet port, and the patch cable.
@@ -368,8 +375,8 @@ and the WAN byte counters (read-only). Then, by its exit code:
 - **exit 1** (no gateway answered, or one answered with no readable uptime; UPnP is often off) →
   read the printed reason, then read the uptime or the system log, which starts at the last boot,
   in an owner-granted session (§3);
-- **no Bun on this host** → run the same UPnP queries by hand (`references/router-reboots.md`,
-  steps 1–4), or go straight to the owner-granted session as for exit 1;
+- **no Bun on this host** → the owner-granted session, as for exit 1 (a UPnP client of your own can
+  send the queries `references/router-reboots.md` steps 1–4 list);
 - **neither works** → a client-side ping-gap log still shows the outages but cannot tell a reboot
   from Wi-Fi loss: report "reboot unverified".
 
@@ -470,16 +477,33 @@ When hardware is needed, name the specific kind of cable, adapter or switch, giv
 estimate (or check a current local price; prices vary by country and month), give the expected before/after numbers, and confirm the person's appetite: many are
 happy to stop at "good enough", and that is a valid place to stop.
 
-**Verify (item 12).** After any change, re-run §1 at the affected spot (and the DNS series, on the DNS
-branch) and report before/after numbers side by side. A fix you did not re-measure is a guess.
-Use the same sequence and the same position for both runs, and fill one table of the measurements the branch took (a DNS-only fault needs only the DNS rows): throughput down/up,
-idle latency and Responsiveness (RPM; loaded latency in ms where the test prints it), gateway and public-IP latency/jitter/loss, link rate/channel/width, and
-the DNS answer time when DNS was touched. Report the change next to its cause; with several changes
-at once the gain cannot be attributed, so keep to one change at a time.
+**Verify (item 12).** After any change, re-measure what the branch measured and report before/after
+numbers side by side: §1 at the affected spot for a speed fault; on the DNS branch, the DNS series and
+the fast path's step 5 (no speed test unless speed was also a complaint). A fix you did not
+re-measure is a guess. Use the same sequence and position for both runs, and fill one table of the
+measurements the branch took (a DNS-only fault needs only the DNS rows): throughput down/up, idle
+latency and Responsiveness (RPM; loaded latency in ms where the test prints it), gateway and
+public-IP latency/jitter/loss, link rate/channel/width, and the DNS answer time when DNS was touched.
+Report the change next to its cause; with several changes at once the gain cannot be attributed, so
+keep to one change at a time.
+
+**When the fault was drop-outs (cellular reconnects included), a spot re-measurement proves nothing
+about them**: they recur every few hours, so a clean two minutes is not a fix. Keep the spot check for
+any speed or DNS symptom fixed alongside, and add the logged window: keep (or, with the owner's OK,
+restart) the §2a ping logger across at least the span the drops used to occur in, and on cellular
+count §3a's reconnects per hour over the same span. Then close with one of three outcomes:
+
+- **before/after** → against the gaps logged before the change (§2a), or, with no pre-change log (a
+  one-device drop fixed straight from its triage), against the drop rate the owner reported, saying
+  the "before" is their report, not a measurement;
+- **"verification pending — logging since <time> on <host>"** while that span has not passed, with
+  how to stop the logger;
+- **"drop-out fix unverified"** with no baseline at all (no log, no usable rate from the owner),
+  reporting the post-change window you observed.
 
 ## Validation
 
-Length: over the ~250 aim because this workflow has five branches (down right now,
+Length verdict (§2): 2026-11-30 — 513 lines, over the ~250 aim because this workflow has five branches (down right now,
 DNS, performance, drop-outs, cellular) whose rulings and branch conditions must sit in the body; the per-OS commands,
 the logger, the API and cellular depth, and the measured cases live in `references/`.
 

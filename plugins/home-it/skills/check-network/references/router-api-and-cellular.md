@@ -55,7 +55,8 @@ re-measure (§3's one-change rule). Then:
 - Read the config back. Firmware differs on whether setting a probe host adds to the existing list or
   replaces it, so check yours rather than assuming.
 - Watch the next few minutes of log and probe state: a modem restart right after the probe is enabled
-  can be the probe settling rather than a fault. Call that a one-off only after the probe reports success and the connection holds.
+  can be the probe settling rather than a fault. Call that a one-off only after the probe reports success and the connection holds. That watch is
+  about the probe settling; whether the reconnects are fixed is judged over hours (SKILL.md §4, Verify).
 
 **Privacy:** the modem's status payload usually carries the SIM's IMSI/ICCID, the IMEI and the
 subscriber number. Copy only the signal fields you need; never forward or log the whole object.

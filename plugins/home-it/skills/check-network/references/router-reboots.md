@@ -5,7 +5,7 @@ Read this when the owner reports drop-outs and you are about to log the router's
 ## Uptime without the admin password (UPnP)
 
 Many consumer routers run miniupnpd (as of 2026-11), and UPnP answers an unauthenticated query from the LAN.
-`bun run "<skill dir>/scripts/upnp-uptime.ts" [--json]` does steps 1–4 in one read-only shot; the steps are here for a host without Bun or a router the script does not understand:
+`bun run "<skill dir>/scripts/upnp-uptime.ts" [--json]` does steps 1–4 in one read-only shot; the steps are here for a router the script does not understand, or for a host with a UPnP client of its own (without Bun, the owner's admin session is the usual route):
 
 1. SSDP-discover `urn:schemas-upnp-org:service:WANIPConnection:1`, then `WANIPConnection:2` and
    `WANPPPConnection:1` (a PPPoE router may advertise only the last one) — the script tries all three.
@@ -36,13 +36,14 @@ Caveats, each of which has produced a wrong verdict:
   gateway and of two public IPs from different networks (e.g. 1.1.1.1 and 8.8.8.8), each to its own
   **local file** — two public targets tell a WAN drop from one destination failing: an outage cannot stop a local log.
 - It runs for hours on the owner's machine, so start it only with their OK, and tell them how to stop
-  it. A minimal POSIX loop; both run in the background, so Ctrl-C does not stop them — stop each with
+  it. Run it from a directory the owner picks for the logs (not a code checkout): the files land in
+  the current directory. A minimal POSIX loop; both run in the background, so Ctrl-C does not stop them — stop each with
   `kill <PID>` using the PIDs they print (the ping then exits on its next write):
 
   ```sh
   ( while :; do bun run "<skill dir>/scripts/upnp-uptime.ts" --json; sleep 20; done ) >> uptime.log 2>&1 &   # one JSON line per reading, with readAt
   echo "logger PID $!"
-  ping -i 1 <gateway> | while read -r l; do echo "$(date -u +%FT%TZ) $l"; done >> ping-gw.log &
+  ping -i 1 <gateway> | while read -r l; do echo "$(date -u +%FT%TZ) $l"; done >> ping-gw.log &   # Linux: add -O so a lost probe prints a line
   echo "ping logger PID $!"     # repeat these two lines for each public IP (ping-1111.log, ping-8888.log)
   ```
 
@@ -60,7 +61,9 @@ Caveats, each of which has produced a wrong verdict:
   }
   ```
 - Keep the logging host awake and on power. A sleeping laptop is a blind spot, never a quiet period:
-  cross-check its sleep/wake log before reading any gap.
+  cross-check its sleep/wake log before reading any gap (macOS `pmset -g log | grep -E "Sleep|Wake"`,
+  run; Linux `journalctl | grep -i suspend` and the Windows System log's Kernel-Power /
+  Power-Troubleshooter events are written from the docs, not yet run).
 - Run it across the time of day the owner reports the drops; a clean night proves nothing about the
   evening.
 

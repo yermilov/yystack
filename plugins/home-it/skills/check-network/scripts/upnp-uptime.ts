@@ -24,7 +24,8 @@ on a host that stays awake to build a boot log.
 NewUptime is the UPnP DAEMON's uptime, which on some firmware resets on a WAN reconnect without a
 reboot — confirm each "reboot" from the client side (a gap in a gateway ping) before calling it one.
 
-  --timeout MS   how long to wait for SSDP answers (default 3000)
+  --timeout MS   per-request limit: the SSDP wait, the description fetch and each SOAP call
+                 (default 3000; too low makes a slow router read as "no uptime")
   --json         machine-readable output, one line (append it to a log: one reading per line)
 
 Exit: 0 uptime read · 1 no gateway / no uptime · 2 usage error.`;
