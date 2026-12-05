@@ -69,7 +69,8 @@ to a reload: the next read wakes a sleeping server (§2). Otherwise run it strai
 a diagnosis ask the user first:
 
 ```bash
-P=8080; curl --noproxy '*' -fsS -m 120 "http://127.0.0.1:$P/lora-adapters"
+P=8080; U="http://127.0.0.1:$P"   # the same P as in the block above
+curl --noproxy '*' -fsS -m 120 "$U/lora-adapters"
 ```
 
 `--noproxy '*'` keeps a proxy from the environment out of a loopback read. Its answer must be one entry whose `path` ends in

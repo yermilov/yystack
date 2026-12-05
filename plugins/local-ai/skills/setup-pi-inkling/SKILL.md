@@ -280,7 +280,8 @@ pi reads `~/.pi/agent/models.json` (or `models.json` under `$PI_CODING_AGENT_DIR
 runs pi with that set, or the directory they pass as `--agent-dir`: then use that path
 everywhere below, and add the same `--agent-dir <dir>` to the pi commands of §7 and §8, so the
 config you checked is the one pi runs with). Before you change the file, copy it beside itself
-(`cp models.json "models.json.bak-$(date +%s)"`). Read the file first and **merge**:
+(`f="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/models.json"; cp "$f" "$f.bak-$(date +%s)"`, with
+the user's own directory in place of the default when they named one). Read the file first and **merge**:
 keep every other provider. If a `local` provider already points somewhere else, add this one
 under another name and set `PROV` to it in every block.
 

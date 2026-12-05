@@ -353,6 +353,11 @@ async function checkPiConfig(opts: ReturnType<typeof parseArgs>): Promise<Check[
           ? "auth.json beside the config could not be read as JSON"
           : `auth.json stores a "!command" key for this provider, which pi would execute`,
   });
+  // pi compacts by its own contextWindow, so one above the server's -c would overrun the server.
+  const window = model?.contextWindow;
+  if (typeof window === "number" && window > opts.minCtx) {
+    checks.push({ name: "pi-context", ok: false, detail: `contextWindow ${window} is above the ${opts.minCtx} tokens required of the server` });
+  }
   const rawApi = pick("api");
   checks.push({
     name: "pi-api",
