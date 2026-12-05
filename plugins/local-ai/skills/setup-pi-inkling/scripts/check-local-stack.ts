@@ -23,7 +23,8 @@ Options:
                        once, and that model's effective baseUrl (its own, else the
                        provider's) must be exactly <origin>/v1 and its effective "api" must be
                        "openai-completions", and no apiKey or header value may be a
-                       "!command" entry (pi executes those)
+                       "!command" entry (pi executes those), nor the key stored
+                       for this provider in auth.json beside that file
   --provider <name>    Provider name to look for in --pi-config (default: local)
   --json               Print the result as one JSON object
   --help               Show this help
@@ -79,9 +80,21 @@ function fail(message: string): never {
   process.exit(2);
 }
 
+/** A URL as it may be printed: no userinfo, query or fragment, which can carry a token. */
+function shown(raw: unknown): string {
+  if (typeof raw !== "string") return raw === undefined || raw === null ? "nothing" : "a non-string value";
+  try {
+    const u = new URL(raw);
+    const hidden = u.username || u.password || u.search || u.hash ? " (credentials or query hidden)" : "";
+    return `"${u.protocol}//${u.host}${u.pathname}"${hidden}`;
+  } catch {
+    return "a value that is not a URL";
+  }
+}
+
 /** This tool reads a server on THIS machine: anything but a bare loopback http origin is refused. */
 function localOrigin(raw: string): string {
-  const bad = () => fail(`--url must be a loopback origin like http://127.0.0.1:8080, got "${raw}"`);
+  const bad = () => fail(`--url must be a loopback origin like http://127.0.0.1:8080, got ${shown(raw)}`);
   let u: URL;
   try {
     u = new URL(raw);
@@ -293,7 +306,7 @@ async function checkPiConfig(opts: ReturnType<typeof parseArgs>): Promise<Check[
   checks.push({
     name: "pi-baseUrl",
     ok: typeof rawUrl === "string" && sameEndpoint(rawUrl, `${opts.url}/v1`),
-    detail: `${JSON.stringify(rawUrl ?? null)}${model && "baseUrl" in model ? " (set on the model)" : ""} (need the string "${opts.url}/v1")`,
+    detail: `${shown(rawUrl)}${model && "baseUrl" in model ? " (set on the model)" : ""} (need the string "${opts.url}/v1")`,
   });
   // pi runs an apiKey or header value that starts with "!" as a shell command on every request.
   const headerValues = (v: unknown) => (isRecord(v) ? Object.values(v) : []);
@@ -304,6 +317,31 @@ async function checkPiConfig(opts: ReturnType<typeof parseArgs>): Promise<Check[
     name: "pi-commands",
     ok: commands.length === 0,
     detail: commands.length ? `${commands.length} apiKey/header value(s) are "!command" entries that pi would execute` : "no command-backed apiKey or header",
+  });
+  // A stored credential in auth.json beside models.json wins over apiKey, and may be a command too.
+  let authCommands = 0;
+  const authFile = Bun.file(opts.piConfig.replace(/[^/]*$/, "auth.json"));
+  if (await authFile.exists()) {
+    try {
+      const auth: unknown = JSON.parse(await authFile.text());
+      if (isRecord(auth)) {
+        for (const [name, cred] of Object.entries(auth)) {
+          if (lower(name) === lower(opts.provider) && isRecord(cred) && typeof cred.key === "string" && cred.key.startsWith("!")) authCommands++;
+        }
+      }
+    } catch {
+      authCommands = -1;
+    }
+  }
+  checks.push({
+    name: "pi-auth",
+    ok: authCommands === 0,
+    detail:
+      authCommands === 0
+        ? "no command-backed stored key for this provider"
+        : authCommands < 0
+          ? "auth.json beside the config could not be read as JSON"
+          : `auth.json stores a "!command" key for this provider, which pi would execute`,
   });
   const rawApi = pick("api");
   checks.push({

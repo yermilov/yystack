@@ -78,7 +78,9 @@ the adapter, which is the required answer for another GGUF model served without 
   once, with no second entry or provider name that differs only by case. Read the
   model entry first and the provider second: a `baseUrl` or `"api"` on the model overrides the
   provider's. The effective `baseUrl` must be this server's `/v1` and the effective `"api"`
-  must be `"openai-completions"`.
+  must be `"openai-completions"`. No `apiKey` or header value of the provider or the model may
+  start with `!`: pi runs such a value as a shell command on every request. The same holds for a
+  `"key"` stored under the provider's name in `auth.json` in the same directory.
 
 ## 4. What pi sends, and when it sends nothing
 

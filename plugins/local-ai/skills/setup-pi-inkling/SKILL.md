@@ -54,6 +54,11 @@ is not your mistake. It must be the SESSION's own planner, never an external tra
 bookkeeping is not their backlog. If there truly is none, keep the list in your replies — state
 it once, name each item as you start it, account for every one at the end.
 
+**Which machine?** Every command here reads or changes the machine your shell runs on. If that
+is not the machine the user means (a remote or cloud session asked about their laptop), run
+nothing, on any branch below: give the user each step's commands to run there and work from the
+output they paste.
+
 **Which run is this?** Decide before item 1:
 
 - **A fit question** ("can my laptop run it?") ends after item 1: download nothing and start
@@ -70,9 +75,11 @@ it once, name each item as you start it, account for every one at the end.
   changes §1's rule, §3's files and the flags of §4–§7.
 - **A server you did not start already answers** (§4's probe exits 0 or 4 on the first try):
   whatever started it owns it. Use it and verify with §5–§7; never restart or stop it. When
-  the user says a server is already running, or one may be, run that probe before item 1: on
-  0 or 4, complete items 1–6 as *skipped: the server already runs*, so nothing is downloaded
-  for a server that needs no files.
+  the user says a server is already running, or one may be, run that probe before item 1. Only
+  a final 0 (at once, or after `--wake` turned a 4 into 0) completes items 1–6 as *skipped:
+  the server already runs*, so nothing is downloaded for a server that needs no files. Any
+  other result leaves every item open: you will start your own server, and the other one's
+  memory counts in §1.
 - **A setup** runs every item.
 
 **Four values head every command block below. Choose them once and use the same ones in every
@@ -88,10 +95,6 @@ command is this skill's own directory (the folder holding this `SKILL.md`): subs
 absolute path.
 
 ## 1. Fit check
-
-These commands read the machine your shell runs on. If that is not the machine the user means
-(a remote or cloud session asked about their laptop), run nothing here: give the user the
-commands of each step to run there and work from the output they paste.
 
 Read total memory, what is free now, and free disk on the volume that will hold `M`. On macOS:
 
@@ -116,6 +119,9 @@ depends on the architecture, so do not apply it to another model.
 | `Inkling-2-Mini-Q8_0.gguf` | 27.8 GB | about 32 GB | 48 GB RAM or more | closer to the weights the adapter was trained on (its card's default) |
 
 The free-memory column is the rule; the machine column is where that much is usually free.
+That holds for unified memory (Apple silicon) and for CPU-only runs. With a discrete GPU the
+limit for `-ngl 999` is free VRAM (`nvidia-smi`): if the file does not fit there, lower `-ngl`
+or drop it, and say that this skill has no measurements for that machine.
 When the free memory cannot reach the IQ4_NL row's figure even after the user closes what they
 can, stop: no file in the base repository is smaller, so report that it does not fit. Disk needs the file size plus 5 GB. If too little memory is free,
 say what is using it and let the user decide what to close. Do not start the server into swap,
@@ -151,7 +157,7 @@ curl -fL -C - --retry 3 -o "$M/Inkling-2-Mini-pi-adapted-lora-F16.gguf" \
 nohup curl -fL -C - --retry 3 -o "$M/$BASE" \
   "https://huggingface.co/ggml-org/Inkling-2-Mini-GGUF/resolve/0bdc580634ceac4c4d921f452777bf44228de9af/$BASE" \
   > "$M/download.log" 2>&1 < /dev/null &
-echo $! > "$M/download.pid"
+d=$!; echo "$d $(ps -o lstart= -p "$d" | xargs)" > "$M/download.pid"; cat "$M/download.pid"
 ```
 
 The base download outlasts most command timeouts, which is why it runs detached. Poll in bounded
@@ -159,7 +165,7 @@ waits, and stop polling when this no longer prints `running`:
 
 ```bash
 M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local
-ps -p "$(cat "$M/download.pid")" >/dev/null && echo running; wc -c "$M/$BASE" 2>/dev/null
+read d started < "$M/download.pid"; ps -p "$d" >/dev/null && echo running; wc -c "$M/$BASE" 2>/dev/null
 ```
 
 Then verify (the hash of the base file takes about a minute):
@@ -204,8 +210,11 @@ bun run "SKILLDIR/scripts/check-local-stack.ts" --url "http://127.0.0.1:$P" --mo
 | 3 | the connection was refused: the port is free | start the server below |
 | 0 | a server with this alias, this model file, the adapter and the context is already up | use it, skip the start, and leave it running in §9 |
 | 5 | a llama.cpp server there is still loading its model | probe again after a minute, at most three times; still 5 means treat it as 1 |
-| 4 | the right alias, file and context, but it is asleep (or does not say), so the adapter was not read | on a setup run you are about to use it, so re-run with `--wake` (the read reloads the model, about 20 GB), then treat the result as 0 or 1. On a diagnosis, ask before waking |
+| 4 | the right alias, file and context, but it is asleep (or does not say), so the adapter was not read | on a setup run you are about to use it, so first confirm with §1's command that the free memory covers the model (about 22 GB for IQ4_NL), then re-run with `--wake` (the read reloads it) and treat the result as 0 or 1. On a diagnosis, ask before waking |
 | 1 | something else answers there | if the `lora` line says the read failed, re-run once first. Otherwise leave it alone; set `P` to a free port (8081, …) in every block and start yours there |
+
+Before the start, read free memory once more (§1's command): hours of download may have passed,
+and a server started into swap is the failure §1 exists to prevent.
 
 ```bash
 M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local; mkdir -p "$M/run"
@@ -266,7 +275,8 @@ that tool calls work, or that pi reaches this server; §7 covers the last two.
 ## 6. pi's provider entry
 
 pi reads `~/.pi/agent/models.json` (or `models.json` under `$PI_CODING_AGENT_DIR`, when the user
-runs pi with that set: then use that path everywhere below). Read the file first and **merge**:
+runs pi with that set, or the directory they pass as `--agent-dir`: then use that path
+everywhere below). Read the file first and **merge**:
 keep every other provider. If a `local` provider already points somewhere else, add this one
 under another name and set `PROV` to it in every block.
 
@@ -299,8 +309,8 @@ bun run "SKILLDIR/scripts/check-local-stack.ts" --url "http://127.0.0.1:$P" --mo
   --pi-config "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/models.json" --provider "$PROV"; echo "exit=$?"
 ```
 
-It passes only when no `apiKey` or header value of the entry is a `!command` (pi would run
-that command on every request), the model id is listed once (case ignored), its effective `baseUrl` (its own, else the
+It passes only when no `apiKey` or header value of the entry, and no key stored for the
+provider in `auth.json` beside the file, is a `!command` (pi would run it), the model id is listed once (case ignored), its effective `baseUrl` (its own, else the
 provider's) is exactly this server, and its effective `api` is `openai-completions`. **Run it before any pi session on code
 the user wants kept on the machine**, not only at setup: it is the check that the entry still
 points here.
@@ -383,11 +393,19 @@ because a later setup on the same directory and port rewrites that file. If the 
 the file is the fallback (`cat "$M/run/llama-$P.pid"` prints the pair), but only when nothing
 else can have started a server there since. Leave the server
 running when the user wants to keep working (the idle sleep frees its memory) and give them
-this stop command with the two values written in. If the user stops the setup while the base download still runs, stop that too and keep the
-partial file, which §3's command resumes: `d=$(cat "$M/download.pid"); [ "$(basename "$(ps -o
-comm= -p "$d")")" = "curl" ] && kill "$d"` (with the header line). **Never delete the weights or the user's `models.json` entry unasked**: the
+this stop command with the two values written in. **Never delete the weights or the user's `models.json` entry unasked**: the
 download is hours on a slow link. In your report, say whether a server is still running and on
 which port.
+
+If the user stops the setup while the base download still runs, stop that too. The partial
+file stays, and §3's command resumes it:
+
+```bash
+M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local
+read d started < "$M/download.pid"
+[ "$(basename "$(ps -o comm= -p "$d")")" = "curl" ] && [ "$(ps -o lstart= -p "$d" | xargs)" = "$started" ] \
+  && kill "$d" && echo STOPPED || echo "NOT STOPPED: not the download that was started"
+```
 
 ## When it goes wrong
 
@@ -401,7 +419,7 @@ The first two columns are the diagnosis. The fix is for a setup run, or after th
 | Check: `context` FAIL | `-c` was missing or smaller than chosen | restart YOUR server with `-c 65536`, or with the smaller `-c` the user chose |
 | Check ends `LOADING`, exit 5 | the model is still loading | wait and re-run, at most three times (§4) |
 | Check ends `ASLEEP`, exit 4 | the idle sleep unloaded the model | `--wake` reads the adapter and reloads the model (§4) |
-| Check: `pi-api`, `pi-baseUrl`, `pi-model` or `pi-commands` FAIL | pi's entry does not point at this server through chat completions | fix that key in `models.json` (§6) |
+| Check: `pi-api`, `pi-baseUrl`, `pi-model`, `pi-commands` or `pi-auth` FAIL | pi's entry does not point at this server through chat completions | fix that key in `models.json` (§6) |
 | pi answers, zero new requests in the log | pi used another provider | check the two flags and `PROV`, then §6's check |
 | The machine starts swapping | too little free memory for this file and context | stop your server and report the memory numbers; a smaller `-c` is the user's call; then `contextWindow` must follow it and every check takes `--min-ctx <that -c>` |
 
@@ -421,7 +439,9 @@ in this skill carries over to it.
   read pid started < "$M/run/llama-$P.pid"; ps -o rss= -p "$pid"
   ```
 - **Files (§3):** `BASE` is the user's file, in an `M` of its own. §3's URLs, sizes and hashes
-  are Inkling's; take the other model's from its own repository page, pinned to a commit.
+  are Inkling's; take the other model's from its own repository page, pinned to a commit. A file the user
+  made or already has (no publisher page) has no hash to compare: record its `shasum -a 256`
+  in the report and say that it is the user's file, not a publisher-verified one.
 - **Server (§4):** drop the `--lora` flag and choose your own `--alias`. Set `-c` to what the
   model was trained for and the memory allows, not to Inkling's 65536, and carry that number
   into `contextWindow` (§6) and `--min-ctx` on every check, and set `maxTokens` to at most a
