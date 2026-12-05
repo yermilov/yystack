@@ -69,7 +69,10 @@ it once, name each item as you start it, account for every one at the end.
 - **Another GGUF model than Inkling-2-Mini**: read *Another GGUF model* at the end first. It
   changes §1's rule, §3's files and the flags of §4–§7.
 - **A server you did not start already answers** (§4's probe exits 0 or 4 on the first try):
-  whatever started it owns it. Use it and verify with §5–§7; never restart or stop it.
+  whatever started it owns it. Use it and verify with §5–§7; never restart or stop it. When
+  the user says a server is already running, or one may be, run that probe before item 1: on
+  0 or 4, complete items 1–6 as *skipped: the server already runs*, so nothing is downloaded
+  for a server that needs no files.
 - **A setup** runs every item.
 
 **Four values head every command block below. Choose them once and use the same ones in every
@@ -85,6 +88,10 @@ command is this skill's own directory (the folder holding this `SKILL.md`): subs
 absolute path.
 
 ## 1. Fit check
+
+These commands read the machine your shell runs on. If that is not the machine the user means
+(a remote or cloud session asked about their laptop), run nothing here: give the user the
+commands of each step to run there and work from the output they paste.
 
 Read total memory, what is free now, and free disk on the volume that will hold `M`. On macOS:
 
@@ -108,8 +115,9 @@ depends on the architecture, so do not apply it to another model.
 | `Inkling-2-Mini-IQ4_NL.gguf` | 17.6 GB | about 22 GB | 32 GB RAM or more (measured on 36 GB; 32 GB not run) | the only one that fits a 32–36 GB machine |
 | `Inkling-2-Mini-Q8_0.gguf` | 27.8 GB | about 32 GB | 48 GB RAM or more | closer to the weights the adapter was trained on (its card's default) |
 
-For Inkling-2-Mini under 32 GB of RAM, stop: no file in the base repository is smaller, so
-report that it does not fit. Disk needs the file size plus 5 GB. If too little memory is free,
+The free-memory column is the rule; the machine column is where that much is usually free.
+When the free memory cannot reach the IQ4_NL row's figure even after the user closes what they
+can, stop: no file in the base repository is smaller, so report that it does not fit. Disk needs the file size plus 5 GB. If too little memory is free,
 say what is using it and let the user decide what to close. Do not start the server into swap,
 because a swapping run measures the swap. Only the IQ4_NL row was run here; the Q8_0 row is its
 size plus the same margin.
@@ -206,6 +214,13 @@ nohup llama-server -m "$M/$BASE" --lora "$M/Inkling-2-Mini-pi-adapted-lora-F16.g
   >> "$M/run/llama-$P.log" 2>&1 < /dev/null &
 pid=$!; disown; started="$(ps -o lstart= -p "$pid" | xargs)"
 echo "$pid $started" > "$M/run/llama-$P.pid"; echo "LAUNCH pid=$pid started=$started"
+```
+
+Then wait for it. This block is complete on its own, so it is also the one to run again:
+
+```bash
+M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local
+read pid started < "$M/run/llama-$P.pid"
 ready=1; i=0; while [ $i -lt 15 ] && kill -0 "$pid" 2>/dev/null; do
   if curl --noproxy '*' -fsS -m 3 "http://127.0.0.1:$P/health" 2>/dev/null | grep -q '"ok"'; then ready=0; break; fi
   sleep 3; i=$((i+1)); done
@@ -225,8 +240,8 @@ ready=1; i=0; while [ $i -lt 15 ] && kill -0 "$pid" 2>/dev/null; do
   request, so a forgotten server gives its memory back.
 - The wait makes at most 15 probes, about 90 s, and ends at once if your process has exited (so
   another server on the port is never taken for yours). `NOT READY`: read the last lines of the log.
-  Still loading means run the block's last four lines again (with the header line); an error
-  means run §9's stop command and report the error.
+  Still loading means run the wait block again; an error means run §9's stop command and report
+  the error.
 
 ## 5. Verify the server
 
@@ -235,7 +250,8 @@ M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local
 bun run "SKILLDIR/scripts/check-local-stack.ts" --url "http://127.0.0.1:$P" --model-file "$BASE"; echo "exit=$?"
 ```
 
-It reads `/health`, `/v1/models`, `/props` and `/lora-adapters` and must end in `OK`: the alias is
+Without bun, `references/measurements.md` §3 has the same reads by hand, with the same rule
+about waking. It reads `/health`, `/v1/models`, `/props` and `/lora-adapters` and must end in `OK`: the alias is
 listed, the loaded file is `BASE`, the context is at least 65536, and exactly one adapter, the pi
 adapter by file name, is applied at scale 1. **The `lora` line is the one that matters:** a server started without `--lora`
 answers every request just as readily, as the plain base model, and nothing else will tell you.
@@ -280,10 +296,11 @@ verify the file against the server:
 ```bash
 M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local
 bun run "SKILLDIR/scripts/check-local-stack.ts" --url "http://127.0.0.1:$P" --model-file "$BASE" \
-  --pi-config "$HOME/.pi/agent/models.json" --provider "$PROV"; echo "exit=$?"
+  --pi-config "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/models.json" --provider "$PROV"; echo "exit=$?"
 ```
 
-It passes only when the model id is listed once (case ignored), its effective `baseUrl` (its own, else the
+It passes only when no `apiKey` or header value of the entry is a `!command` (pi would run
+that command on every request), the model id is listed once (case ignored), its effective `baseUrl` (its own, else the
 provider's) is exactly this server, and its effective `api` is `openai-completions`. **Run it before any pi session on code
 the user wants kept on the machine**, not only at setup: it is the check that the entry still
 points here.
@@ -332,7 +349,7 @@ what they are asked: a shell command can reach the network. Nothing here was run
 cut, so do not report "works offline" as verified unless the user ran it that way.
 
 **Prompt size is what the user will feel.** Every skill description and context file in the
-prompt is re-read on a cold start, at about 100–170 tokens per second on the one laptop measured.
+prompt is re-read on a cold start, far slower than a hosted model reads it.
 So load few: `--no-skills --skill <folder>` for the ones needed, and `--no-context-files` when
 the project's agent file is large. Give the user their own numbers instead of quoting someone
 else's. After §7 this prints the machine's own speeds:
@@ -366,7 +383,9 @@ because a later setup on the same directory and port rewrites that file. If the 
 the file is the fallback (`cat "$M/run/llama-$P.pid"` prints the pair), but only when nothing
 else can have started a server there since. Leave the server
 running when the user wants to keep working (the idle sleep frees its memory) and give them
-this stop command with the two values written in. **Never delete the weights or the user's `models.json` entry unasked**: the
+this stop command with the two values written in. If the user stops the setup while the base download still runs, stop that too and keep the
+partial file, which §3's command resumes: `d=$(cat "$M/download.pid"); [ "$(basename "$(ps -o
+comm= -p "$d")")" = "curl" ] && kill "$d"` (with the header line). **Never delete the weights or the user's `models.json` entry unasked**: the
 download is hours on a slow link. In your report, say whether a server is still running and on
 which port.
 
@@ -376,13 +395,13 @@ The first two columns are the diagnosis. The fix is for a setup run, or after th
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `pi -p` prints nothing for minutes, and the log has no new request | stdin is open | add `< /dev/null` (§7) |
+| `pi -p` prints nothing for minutes, the server is healthy, the log has no new request, and the command has no `< /dev/null` | stdin is open | add `< /dev/null` (§7) |
 | The first answer takes minutes, later ones are fast | a large prompt, re-read on every cold start | fewer skills and context files (§8) |
 | Check: `lora` FAIL | the read failed (re-run once), or no adapter, or another one | your server: restart it with §4's `--lora`. Someone else's: leave it and start yours on another port (§4) |
 | Check: `context` FAIL | `-c` was missing or smaller than chosen | restart YOUR server with `-c 65536`, or with the smaller `-c` the user chose |
 | Check ends `LOADING`, exit 5 | the model is still loading | wait and re-run, at most three times (§4) |
 | Check ends `ASLEEP`, exit 4 | the idle sleep unloaded the model | `--wake` reads the adapter and reloads the model (§4) |
-| Check: `pi-api`, `pi-baseUrl` or `pi-model` FAIL | pi's entry does not point at this server through chat completions | fix that key in `models.json` (§6) |
+| Check: `pi-api`, `pi-baseUrl`, `pi-model` or `pi-commands` FAIL | pi's entry does not point at this server through chat completions | fix that key in `models.json` (§6) |
 | pi answers, zero new requests in the log | pi used another provider | check the two flags and `PROV`, then §6's check |
 | The machine starts swapping | too little free memory for this file and context | stop your server and report the memory numbers; a smaller `-c` is the user's call; then `contextWindow` must follow it and every check takes `--min-ctx <that -c>` |
 
@@ -405,7 +424,9 @@ in this skill carries over to it.
   are Inkling's; take the other model's from its own repository page, pinned to a commit.
 - **Server (§4):** drop the `--lora` flag and choose your own `--alias`. Set `-c` to what the
   model was trained for and the memory allows, not to Inkling's 65536, and carry that number
-  into `contextWindow` (§6) and `--min-ctx` on every check. Keep everything else.
+  into `contextWindow` (§6) and `--min-ctx` on every check, and set `maxTokens` to at most a
+  quarter of it. Keep everything else. Serving a model does not make it call tools: if §7's
+  task fails on a healthy server, report that this model did not complete a tool call under pi.
 - **Checks (§4–§6):** add `--no-lora --alias <yours>` to every check (it then requires that no adapter is applied) and keep `--model-file
   "$BASE"`, which is what tells your file from another one served under the same alias. Use the
   alias as the model `id` in §6 and after `--model` in §7 and §8.

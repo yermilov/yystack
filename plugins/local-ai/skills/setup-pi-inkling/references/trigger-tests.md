@@ -28,8 +28,8 @@ What these runs do not establish: other models, Codex under a full user config (
 many plugins it can drop every description), how a request naming another coding agent than pi
 routes (no row for it), repeat stability (each row ran once per environment), or anything past
 the routing decision. Two prompts were replaced on 2026-12-05 after failing in the full
-environment only. "will a 24 GB MacBook run a 14 GB Qwen coder GGUF under llama.cpp for pi?" did
-not load the skill in 0 of 7 runs there (the model answered it directly), so the description no
+environment only. "will a 24 GB MacBook run a 14 GB Qwen coder GGUF under llama.cpp for pi?" loaded
+the skill in none of 7 runs there (the model answered it directly), so the description no
 longer claims a fit question about another model. «запусти черговий тест локальної моделі через
 Ollama і Codex» (a recurring trial, which nothing in that environment owned) loaded this skill
 in 5 of 7 runs; the row that replaced it names the engine and agent without the trial.
@@ -69,7 +69,8 @@ in 5 of 7 runs; the row that replaced it names the engine and agent without the 
 
 ## With the skill and without it
 
-Run 2026-12-04 and again 2026-12-05 against the current body, on Claude Code (claude-fable-5-2,
+Codex was tested for routing only: no task was run with the skill under Codex. Run 2026-12-04
+and again 2026-12-05 against the body of those days, on Claude Code (claude-fable-5-2,
 isolated, `--max-turns 4`, no shell and no web), with the same outcome both times:
 each task prompt once with the skill available and once with skills and file reads disallowed.
 What the skill changed in the answer:

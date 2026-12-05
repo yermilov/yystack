@@ -22,7 +22,8 @@ Options:
   --pi-config <path>   Also check this pi models.json: the provider must list <alias>, and
                        once, and that model's effective baseUrl (its own, else the
                        provider's) must be exactly <origin>/v1 and its effective "api" must be
-                       "openai-completions"
+                       "openai-completions", and no apiKey or header value may be a
+                       "!command" entry (pi executes those)
   --provider <name>    Provider name to look for in --pi-config (default: local)
   --json               Print the result as one JSON object
   --help               Show this help
@@ -293,6 +294,16 @@ async function checkPiConfig(opts: ReturnType<typeof parseArgs>): Promise<Check[
     name: "pi-baseUrl",
     ok: typeof rawUrl === "string" && sameEndpoint(rawUrl, `${opts.url}/v1`),
     detail: `${JSON.stringify(rawUrl ?? null)}${model && "baseUrl" in model ? " (set on the model)" : ""} (need the string "${opts.url}/v1")`,
+  });
+  // pi runs an apiKey or header value that starts with "!" as a shell command on every request.
+  const headerValues = (v: unknown) => (isRecord(v) ? Object.values(v) : []);
+  const commands = [provider.apiKey, model?.apiKey, ...headerValues(provider.headers), ...headerValues(model?.headers)].filter(
+    (v) => typeof v === "string" && v.startsWith("!"),
+  );
+  checks.push({
+    name: "pi-commands",
+    ok: commands.length === 0,
+    detail: commands.length ? `${commands.length} apiKey/header value(s) are "!command" entries that pi would execute` : "no command-backed apiKey or header",
   });
   const rawApi = pick("api");
   checks.push({
