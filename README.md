@@ -19,6 +19,7 @@ It ships as a **dual marketplace** so one source serves both hosts:
 | **meta** | The marketplace's own tooling — skills for building and running a skills marketplace: `plugin-dev` (repo layout, dual-manifest packaging, version discipline), `skill-authoring` (writing Agent Skills that trigger reliably and stay lean), `marketplace-health` (checking an installed marketplace is current and auto-updating, on Claude Code or Codex), `enable-autoupdate` (keeping it current on either host), `clone-marketplace` (bootstrap a new marketplace, or update an existing one's meta plugin, from the latest on GitHub), and `install-bun` (install the Bun runtime the marketplace's Bun + TypeScript scripts and hook run on). Also ships a cross-host `SessionStart` hook (Claude Code + Codex; on Codex it needs the `hooks` feature on and the hook trusted) that nudges at session start only when the marketplace's auto-update is off. |
 | **home-it** | Practical playbooks for the tech in your home. `check-network` diagnoses both DNS-specific failures and slow networks: it compares system/router/public resolvers, checks negative caches/upstreams/filters, measures throughput/latency/loss/link quality where relevant, inspects the router UI, proves or rules out router reboots behind drop-outs, grades a 4G/LTE WAN, and verifies one repair at a time. |
 | **research** | Reading the web well. `deep-research` convenes a council of the user's own logged-in ChatGPT and Gemini, cross-examines them anonymously and writes a chairman's brief with verified sources. `read-twitter` reads one X post — thread, replies, quoted post, images, video and the material behind every `t.co` link. `fetch-web-sources` reaches what a plain fetch can't see — the real docs path via `llms.txt`, markdown twins, token-less code / issue / repository search, an uptake census for a new product, and an open-source deployment behind a login researched from its own public record. `watch-video` extracts what a video says and shows: offline (ffmpeg + whisper.cpp) for a local file, through Gemini for YouTube, with an optional timestamped knowledge file to chat from. `link-rot-checker` sorts a batch of links into alive / dead / unknown, demanding a positive marker for each verdict. |
+| **local-ai** | Running AI agents on models served from your own machine. `setup-pi-inkling` sets up, verifies and diagnoses the pi coding agent on Inkling-2-Mini with its pi-adapted LoRA (or another GGUF model) under llama.cpp: a memory and disk fit check, pinned and hash-verified downloads, `llama-server` on localhost with the adapter, a read-only check script, pi's provider entry, one local task, and cleanup of only what it started. |
 
 ## Install
 
@@ -68,7 +69,7 @@ plugin — and ask it the same way to install another plugin (`home-it`) or to p
 Want a single skill rather than the whole plugin? The skills here are plain, host-agnostic `SKILL.md`
 files, so you can install one straight into your agent with
 [`npx skills`](https://github.com/vercel-labs/skills) — no marketplace registration needed. It
-supports Claude Code, Codex, Cursor, and 60+ other agents. All seven skills are listed in the
+supports Claude Code, Codex, Cursor, and 60+ other agents. All the skills are listed in the
 [skills.sh](https://skills.sh/yermilov/yystack) directory, which the same CLI powers.
 
 ```bash

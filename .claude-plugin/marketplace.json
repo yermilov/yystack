@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Yaroslav Yermilov's public showcase of AI-agent skills — an installable Claude Code / Codex plugin marketplace.",
-    "version": "0.3.1"
+    "version": "0.3.2"
   },
   "plugins": [
     {
@@ -23,6 +23,11 @@
       "name": "research",
       "source": "./plugins/research",
       "description": "Research skills: run a multi-vendor research council with a verified brief (deep-research), read one X post with its thread and links (read-twitter), reach docs, code and repositories a plain fetch can't see (fetch-web-sources), extract what a video says and shows (watch-video), and check which saved links still work (link-rot-checker)."
+    },
+    {
+      "name": "local-ai",
+      "source": "./plugins/local-ai",
+      "description": "Local AI skills: set up, verify and diagnose the pi coding agent on a model served from your own machine — Inkling-2-Mini with its pi-adapted LoRA, or another GGUF, under llama.cpp (setup-pi-inkling)."
     }
   ]
 }

@@ -1,0 +1,39 @@
+{
+  "name": "local-ai",
+  "version": "0.1.0",
+  "description": "Local AI skills: run AI agents on models served from your own machine. setup-pi-inkling sets up, verifies and diagnoses the pi coding agent on Inkling-2-Mini with its pi-adapted LoRA (or another GGUF model) under llama.cpp: the fit check, pinned downloads, the server with the adapter, a read-only check script, pi's provider entry and a local task.",
+  "author": {
+    "name": "Yaroslav Yermilov",
+    "email": "yermilov17@gmail.com"
+  },
+  "license": "MIT",
+  "keywords": [
+    "local-ai",
+    "local-model",
+    "llama.cpp",
+    "gguf",
+    "pi",
+    "coding-agent",
+    "inkling",
+    "lora",
+    "offline"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Local AI",
+    "shortDescription": "Run the pi coding agent on a local model with llama.cpp",
+    "longDescription": "Local AI skills for the yystack marketplace. setup-pi-inkling walks an agent through running the pi coding agent on the user's own machine: checking that Inkling-2-Mini (or another GGUF model) fits in memory and on disk, downloading the base weights and the pi-adapted LoRA from pinned revisions and verifying their hashes, starting llama-server on localhost with the adapter and an idle sleep, verifying alias, model file, context and adapter with a bundled read-only Bun script, merging pi's provider entry, running one local task, and cleaning up only what it started. It also diagnoses an existing setup: a slow first answer, a hang, or a server answering without the adapter.",
+    "developerName": "Yaroslav Yermilov",
+    "category": "Productivity",
+    "capabilities": [
+      "Bash",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Set up the pi coding agent on a local model on this machine.",
+      "Can my laptop run Inkling-2-Mini with the pi adapter?",
+      "pi on my local llama-server is slow to answer — why?"
+    ]
+  }
+}

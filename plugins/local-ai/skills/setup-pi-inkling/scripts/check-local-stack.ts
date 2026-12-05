@@ -1,0 +1,332 @@
+#!/usr/bin/env bun
+// Read-only check of a local llama.cpp server and of pi's provider entry for it.
+// GET requests only. /health, /v1/models and /props do not wake a sleeping server, but
+// /lora-adapters does (measured on llama.cpp 1.1.0 b12774), so that read needs --wake when
+// the server is asleep.
+
+const HELP = `check-local-stack — verify a local llama.cpp server and pi's provider entry for it
+
+Usage:
+  bun run "${import.meta.path}" [options]
+
+Options:
+  --url <origin>       Server origin on this machine (default: http://127.0.0.1:8080).
+                       Only http://127.0.0.1, http://localhost or http://[::1].
+  --alias <id>         Model id the server must list (default: inkling-pi)
+  --min-ctx <tokens>   Smallest acceptable context per slot (default: 65536)
+  --model-file <file>  File name of the model the server must have loaded (default: not checked)
+  --adapter <file>     File name the applied adapter must have
+                       (default: Inkling-2-Mini-pi-adapted-lora-F16.gguf)
+  --no-lora            Require that NO adapter is applied (a plain base model)
+  --wake               Allow the adapter read to wake a sleeping server (reloads the model)
+  --pi-config <path>   Also check this pi models.json: the provider must list <alias>, and
+                       once, and that model's effective baseUrl (its own, else the
+                       provider's) must be exactly <origin>/v1 and its effective "api" must be
+                       "openai-completions"
+  --provider <name>    Provider name to look for in --pi-config (default: local)
+  --json               Print the result as one JSON object
+  --help               Show this help
+
+Checks (GET only, redirects refused):
+  /health          answers {"status":"ok"}
+  /v1/models       lists <alias>
+  /props           context per slot >= --min-ctx; the loaded file is --model-file;
+                   reports is_sleeping
+  /lora-adapters   exactly the adapters expected: one named --adapter, every one at
+                   scale 1 (with --no-lora: none at all). This read wakes a sleeping server,
+                   so without --wake it runs only when /props said the server is awake.
+
+Exit codes:
+  0  every check passed
+  1  something answered, but a check failed (or the pi config is wrong). Also when the
+     port answers with a redirect, a timeout or a 503 that is not llama.cpp's loading reply
+  2  bad arguments
+  3  the connection was refused: nothing listens at --url
+  4  everything else passed, but the server is asleep, or does not say whether it is,
+     and the adapter was not read; re-run with --wake to read it
+  5  a llama.cpp server is still loading its model (503 "Loading model"); wait and re-run
+
+The --pi-config check is a reading of the file by this script's rules, not pi's own
+resolution of it.
+
+What a pass does not establish: that the adapter file's contents are the published
+ones (only its name is compared), that tool calls work, or that pi really talks to
+this server. Run one pi task and look for a new request in the server log to
+establish the last two.`;
+
+// A proxy from the environment must never carry a loopback read: the answer would be the
+// proxy's. Bun reads those variables at startup, so the only reliable bypass is to run again
+// without them (measured on bun 1.3.11: neither NO_PROXY nor deleting them at runtime works).
+const PROXY_VARS = ["HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"];
+const RELAUNCHED = "CHECK_LOCAL_STACK_RELAUNCHED";
+if (PROXY_VARS.some((key) => process.env[key])) {
+  if (process.env[RELAUNCHED]) {
+    console.error("check-local-stack: a proxy variable is still set after the proxy-free relaunch; unset it and re-run.");
+    process.exit(2);
+  }
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !PROXY_VARS.includes(key)));
+  env[RELAUNCHED] = "1";
+  // --no-env-file: a .env in the working directory must not put the proxy back.
+  const child = Bun.spawnSync([process.execPath, "--no-env-file", ...process.argv.slice(1)], { env, stdout: "inherit", stderr: "inherit" });
+  process.exit(child.exitCode ?? 1);
+}
+
+type Check = { name: string; ok: boolean; detail: string; skipped?: boolean };
+
+function fail(message: string): never {
+  console.error(`check-local-stack: ${message}\nRun with --help for usage.`);
+  process.exit(2);
+}
+
+/** This tool reads a server on THIS machine: anything but a bare loopback http origin is refused. */
+function localOrigin(raw: string): string {
+  const bad = () => fail(`--url must be a loopback origin like http://127.0.0.1:8080, got "${raw}"`);
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return bad();
+  }
+  const hosts = ["127.0.0.1", "localhost", "[::1]"];
+  const bare = u.username === "" && u.password === "" && (u.pathname === "/" || u.pathname === "") && u.search === "" && u.hash === "";
+  if (u.protocol !== "http:" || !hosts.includes(u.hostname) || !bare) return bad();
+  return u.origin;
+}
+
+function parseArgs(argv: string[]) {
+  const opts = {
+    url: "http://127.0.0.1:8080",
+    alias: "inkling-pi",
+    minCtx: 65536,
+    modelFile: "",
+    lora: true,
+    adapter: "Inkling-2-Mini-pi-adapted-lora-F16.gguf",
+    wake: false,
+    piConfig: "",
+    provider: "local",
+    json: false,
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    const value = () => {
+      const next = argv[++i];
+      if (next === undefined || next.startsWith("--")) fail(`${arg} needs a value`);
+      return next;
+    };
+    if (arg === "--help" || arg === "-h") {
+      console.log(HELP);
+      process.exit(0);
+    } else if (arg === "--url") opts.url = value();
+    else if (arg === "--adapter") opts.adapter = value();
+    else if (arg === "--model-file") opts.modelFile = value();
+    else if (arg === "--alias") opts.alias = value();
+    else if (arg === "--min-ctx") {
+      const raw = value();
+      if (!/^[1-9][0-9]*$/.test(raw)) fail(`--min-ctx must be a positive integer, got "${raw}"`);
+      opts.minCtx = Number(raw);
+    } else if (arg === "--no-lora") opts.lora = false;
+    else if (arg === "--wake") opts.wake = true;
+    else if (arg === "--pi-config") opts.piConfig = value();
+    else if (arg === "--provider") opts.provider = value();
+    else if (arg === "--json") opts.json = true;
+    else fail(`unknown argument "${arg}"`);
+  }
+  opts.url = localOrigin(opts.url);
+  return opts;
+}
+
+type Reply = { status: number; body: unknown };
+
+/** `null` = the read failed. `refused` tells "nothing listens" from "something is there". */
+async function getJson(url: string, timeoutMs = 5000): Promise<Reply | null | "refused"> {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), redirect: "error" });
+    const text = await res.text();
+    try {
+      return { status: res.status, body: JSON.parse(text) };
+    } catch {
+      return { status: res.status, body: null };
+    }
+  } catch (e) {
+    return isRecord(e) && e.code === "ConnectionRefused" ? "refused" : null;
+  }
+}
+
+/** Only a 200 answer's body is evidence; an error status with a plausible body is not. */
+const reply = (r: Reply | null | "refused"): Reply | null => (r === "refused" || r === null || r.status !== 200 ? null : r);
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Exact match apart from a trailing slash: `localhost` can resolve to another listener than 127.0.0.1. */
+function sameEndpoint(a: string, b: string): boolean {
+  const norm = (u: string) => u.replace(/\/+$/, "");
+  return norm(a) === norm(b);
+}
+
+async function checkServer(opts: ReturnType<typeof parseArgs>): Promise<Check[] | "loading" | null> {
+  const first = await getJson(`${opts.url}/health`);
+  if (first === "refused") return null;
+  if (first === null) {
+    return [{ name: "health", ok: false, detail: "the port answers, but not as a llama.cpp server (redirect, timeout or a non-HTTP reply)" }];
+  }
+  const health = first;
+  const loadingReply = isRecord(health.body) && isRecord(health.body.error) && String(health.body.error.message).includes("Loading model");
+  if (health.status === 503 && loadingReply) return "loading";
+  const checks: Check[] = [];
+  const healthOk = health.status === 200 && isRecord(health.body) && health.body.status === "ok";
+  checks.push({ name: "health", ok: healthOk, detail: healthOk ? "ok" : `HTTP ${health.status} — is this a llama.cpp server?` });
+
+  const models = reply(await getJson(`${opts.url}/v1/models`));
+  const ids =
+    models && isRecord(models.body) && Array.isArray(models.body.data)
+      ? models.body.data.filter(isRecord).map((m) => String(m.id))
+      : [];
+  checks.push({
+    name: "alias",
+    ok: ids.includes(opts.alias),
+    detail: ids.length ? `server lists: ${ids.join(", ")}` : "no model list — is this a llama.cpp server?",
+  });
+
+  const props = reply(await getJson(`${opts.url}/props`));
+  const body = props && isRecord(props.body) ? props.body : {};
+  const settings = isRecord(body.default_generation_settings) ? body.default_generation_settings : {};
+  const ctx = Number(settings.n_ctx);
+  checks.push({
+    name: "context",
+    ok: Number.isFinite(ctx) && ctx >= opts.minCtx,
+    detail: Number.isFinite(ctx) ? `${ctx} tokens per slot (need >= ${opts.minCtx})` : "/props did not report n_ctx",
+  });
+  if (opts.modelFile) {
+    const loaded = String(body.model_path ?? "").split("/").pop() ?? "";
+    checks.push({ name: "model", ok: loaded === opts.modelFile, detail: `server loaded "${loaded}" (need ${opts.modelFile})` });
+  }
+  // Only an explicit `false` counts as awake: an unreadable /props must not lead to a read that wakes.
+  const awake = body.is_sleeping === false;
+  const sleeping = body.is_sleeping === true;
+  checks.push({ name: "state", ok: true, detail: sleeping ? "asleep (the next request reloads the model)" : awake ? "awake" : "unknown (/props did not say)" });
+  if (!awake && !opts.wake) {
+    checks.push({ name: "lora", ok: true, skipped: true, detail: "not read: the server is not known to be awake and this read would wake it (--wake)" });
+  } else {
+    // A woken server reloads the model before it answers, which takes seconds.
+    const lora = reply(await getJson(`${opts.url}/lora-adapters`, awake ? 5000 : 120000));
+    if (!lora || !Array.isArray(lora.body)) {
+      checks.push({ name: "lora", ok: false, detail: "the /lora-adapters read failed, so the adapter state is unknown — re-run" });
+      return checks;
+    }
+    if (!lora.body.every(isRecord)) {
+      checks.push({ name: "lora", ok: false, detail: "/lora-adapters returned an entry that is not an adapter record" });
+      return checks;
+    }
+    const adapters = lora.body.filter(isRecord);
+    const names = adapters.map((a) => (typeof a.path === "string" ? (a.path.split("/").pop() ?? "") : "(no path)"));
+    // Only a real number counts: Number(true) is 1.
+    const scales = adapters.map((a) => (typeof a.scale === "number" ? a.scale : NaN));
+    const ok = opts.lora ? adapters.length === 1 && names[0] === opts.adapter && scales[0] === 1 : adapters.length === 0;
+    const need = opts.lora ? `need exactly ${opts.adapter} at scale 1` : "need none (--no-lora)";
+    checks.push({
+      name: "lora",
+      ok,
+      detail: adapters.length
+        ? `${names.map((n, k) => `${n} at scale ${scales[k]}`).join(", ")} (${need})`
+        : opts.lora
+          ? "no adapter loaded — the server was started without --lora"
+          : "no adapter loaded, as expected",
+    });
+  }
+  return checks;
+}
+
+async function checkPiConfig(opts: ReturnType<typeof parseArgs>): Promise<Check[]> {
+  const file = Bun.file(opts.piConfig);
+  if (!(await file.exists())) return [{ name: "pi-config", ok: false, detail: `${opts.piConfig} does not exist` }];
+  let parsed: unknown;
+  let text: string;
+  try {
+    text = await file.text();
+  } catch {
+    return [{ name: "pi-config", ok: false, detail: `${opts.piConfig} could not be read` }];
+  }
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    // pi also loads a models.json with comments; Bun's JSONC parser reads those where it exists.
+    const jsonc = (Bun as unknown as { JSONC?: { parse(s: string): unknown } }).JSONC;
+    try {
+      if (!jsonc) throw new Error("no JSONC parser");
+      parsed = jsonc.parse(text);
+    } catch {
+      return [{ name: "pi-config", ok: false, detail: `${opts.piConfig} could not be parsed as JSON (comments need a newer bun)` }];
+    }
+  }
+  const providers = isRecord(parsed) && isRecord(parsed.providers) ? parsed.providers : {};
+  const provider = providers[opts.provider];
+  // pi matches provider names and model ids without regard to case, so a second spelling could
+  // be the entry it really uses: refuse any such collision.
+  const lower = (v: unknown) => String(v).toLowerCase();
+  const sameName = Object.keys(providers).filter((k) => lower(k) === lower(opts.provider));
+  if (sameName.length > 1) {
+    return [{ name: "pi-config", ok: false, detail: `providers ${sameName.join(", ")} differ only by case — keep one` }];
+  }
+  if (!isRecord(provider)) {
+    return [{ name: "pi-config", ok: false, detail: `no provider "${opts.provider}" (found: ${Object.keys(providers).join(", ") || "none"})` }];
+  }
+  const checks: Check[] = [];
+  const models = Array.isArray(provider.models) ? provider.models.filter(isRecord) : [];
+  // pi takes the LAST entry of a repeated id, so a duplicate could hide a second endpoint: refuse it.
+  const matches = models.filter((m) => lower(m.id) === lower(opts.alias));
+  const model = matches.length === 1 ? matches[0] : undefined;
+  checks.push({
+    name: "pi-model",
+    ok: model !== undefined,
+    detail:
+      matches.length === 1
+        ? `"${opts.alias}" listed once`
+        : matches.length > 1
+          ? `"${opts.alias}" is listed ${matches.length} times (case ignored) — keep one entry`
+          : `"${opts.alias}" missing (found: ${models.map((m) => String(m.id)).join(", ") || "none"})`,
+  });
+  // pi lets a model override its provider's baseUrl and api, so the effective values are what count.
+  // A key that is present on the model wins even when its value is null: pi does not inherit then.
+  const pick = (key: string) => (model && key in model ? model[key] : provider[key]);
+  const rawUrl = pick("baseUrl");
+  checks.push({
+    name: "pi-baseUrl",
+    ok: typeof rawUrl === "string" && sameEndpoint(rawUrl, `${opts.url}/v1`),
+    detail: `${JSON.stringify(rawUrl ?? null)}${model && "baseUrl" in model ? " (set on the model)" : ""} (need the string "${opts.url}/v1")`,
+  });
+  const rawApi = pick("api");
+  checks.push({
+    name: "pi-api",
+    ok: rawApi === "openai-completions",
+    detail: rawApi === undefined ? `no "api" set — pi would use the Responses API` : `${JSON.stringify(rawApi)} (need "openai-completions")`,
+  });
+  return checks;
+}
+
+const opts = parseArgs(process.argv.slice(2));
+const server = await checkServer(opts);
+if (server === "loading") {
+  if (opts.json) console.log(JSON.stringify({ ok: false, reachable: true, loading: true, url: opts.url, checks: [] }));
+  else console.log(`LOADING  the llama.cpp server at ${opts.url} is still loading its model; wait and re-run`);
+  process.exit(5);
+}
+if (server === null) {
+  if (opts.json) console.log(JSON.stringify({ ok: false, reachable: false, url: opts.url, checks: [] }));
+  else console.log(`UNREACHABLE  connection refused: nothing listens at ${opts.url}`);
+  process.exit(3);
+}
+const checks = [...server, ...(opts.piConfig ? await checkPiConfig(opts) : [])];
+const passed = checks.every((c) => c.ok);
+const skipped = checks.some((c) => c.skipped);
+const unknown = checks.some((c) => c.name === "state" && c.detail.startsWith("unknown"));
+const asleepLine = unknown
+  ? "STATE UNKNOWN — the server did not say whether it is asleep, so the adapter was not read; re-run with --wake"
+  : "ASLEEP — adapter not read; re-run with --wake";
+const ok = passed && !skipped;
+if (opts.json) {
+  console.log(JSON.stringify({ ok, reachable: true, asleepUnchecked: passed && skipped, url: opts.url, checks }));
+} else {
+  for (const c of checks) console.log(`${c.skipped ? "SKIP" : c.ok ? "PASS" : "FAIL"}  ${c.name.padEnd(11)} ${c.detail}`);
+  console.log(ok ? "OK" : passed ? asleepLine : "NOT OK");
+}
+process.exit(ok ? 0 : passed ? 4 : 1);

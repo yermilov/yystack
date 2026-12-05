@@ -42,6 +42,19 @@
       },
       "category": "Productivity",
       "description": "Research skills: run a multi-vendor research council with a verified brief (deep-research), read one X post with its thread and links (read-twitter), reach docs, code and repositories a plain fetch can't see (fetch-web-sources), extract what a video says and shows (watch-video), and check which saved links still work (link-rot-checker)."
+    },
+    {
+      "name": "local-ai",
+      "source": {
+        "source": "local",
+        "path": "./plugins/local-ai"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "description": "Local AI skills: set up, verify and diagnose the pi coding agent on a model served from your own machine — Inkling-2-Mini with its pi-adapted LoRA, or another GGUF, under llama.cpp (setup-pi-inkling)."
     }
   ]
 }
