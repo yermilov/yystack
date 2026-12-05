@@ -310,7 +310,17 @@ async function checkPiConfig(opts: ReturnType<typeof parseArgs>): Promise<Check[
   });
   // pi runs an apiKey or header value that starts with "!" as a shell command on every request.
   const headerValues = (v: unknown) => (isRecord(v) ? Object.values(v) : []);
-  const commands = [provider.apiKey, model?.apiKey, ...headerValues(provider.headers), ...headerValues(model?.headers)].filter(
+  // modelOverrides entries can add headers to a model too; ids match without regard to case.
+  const overrides = isRecord(provider.modelOverrides)
+    ? Object.entries(provider.modelOverrides).filter(([id]) => lower(id) === lower(opts.alias)).map(([, o]) => o).filter(isRecord)
+    : [];
+  const commands = [
+    provider.apiKey,
+    model?.apiKey,
+    ...headerValues(provider.headers),
+    ...headerValues(model?.headers),
+    ...overrides.flatMap((o) => [o.apiKey, ...headerValues(o.headers)]),
+  ].filter(
     (v) => typeof v === "string" && v.startsWith("!"),
   );
   checks.push({

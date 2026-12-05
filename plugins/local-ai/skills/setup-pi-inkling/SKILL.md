@@ -77,7 +77,9 @@ output they paste.
   whatever started it owns it. Use it and verify with §5–§7; never restart or stop it. When
   the user says a server is already running, or one may be, run that probe before item 1. Only
   a final 0 (at once, or after `--wake` turned a 4 into 0) completes items 1–6 as *skipped:
-  the server already runs*, so nothing is downloaded for a server that needs no files. Any
+  the server already runs*, so nothing is downloaded for a server that needs no files; item 2
+  still applies to `pi` and `bun`, and with no log of yours §7 confirms the request from the
+  owner's log if the user names it, or reports that part as not confirmed. Any
   other result leaves every item open: you will start your own server, and the other one's
   memory counts in §1.
 - **A setup** runs every item.
@@ -123,7 +125,7 @@ That holds for unified memory (Apple silicon) and for CPU-only runs. With a disc
 limit for `-ngl 999` is free VRAM (`nvidia-smi`): if the file does not fit there, lower `-ngl`
 or drop it, and say that this skill has no measurements for that machine.
 When the free memory cannot reach the IQ4_NL row's figure even after the user closes what they
-can, stop: no file in the base repository is smaller, so report that it does not fit. Disk needs the file size plus 5 GB. If too little memory is free,
+can, stop: no file in the base repository is smaller, so report that it does not fit. Disk needs the bytes still to download (a verified file already in `M` needs none) plus 5 GB. If too little memory is free,
 say what is using it and let the user decide what to close. Do not start the server into swap,
 because a swapping run measures the swap. Only the IQ4_NL row was run here; the Q8_0 row is its
 size plus the same margin.
@@ -276,7 +278,9 @@ that tool calls work, or that pi reaches this server; §7 covers the last two.
 
 pi reads `~/.pi/agent/models.json` (or `models.json` under `$PI_CODING_AGENT_DIR`, when the user
 runs pi with that set, or the directory they pass as `--agent-dir`: then use that path
-everywhere below). Read the file first and **merge**:
+everywhere below, and add the same `--agent-dir <dir>` to the pi commands of §7 and §8, so the
+config you checked is the one pi runs with). Before you change the file, copy it beside itself
+(`cp models.json "models.json.bak-$(date +%s)"`). Read the file first and **merge**:
 keep every other provider. If a `local` provider already points somewhere else, add this one
 under another name and set `PROV` to it in every block.
 
@@ -323,7 +327,7 @@ server log yourself:
 ```bash
 M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local
 L="$M/run/llama-$P.log"; before=$(grep -c 'prompt eval time' "$L"); d=$(mktemp -d) && cd "$d" && \
-NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 PI_OFFLINE=1 pi --provider "$PROV" --model inkling-pi --no-skills --no-extensions --no-mcp --no-session \
+NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 PI_OFFLINE=1 pi --provider "$PROV" --model inkling-pi --no-skills --no-extensions --no-mcp --no-session --no-context-files --tools read,write \
   -p "Create a file named smoke.txt containing exactly the word OK, then read it back." < /dev/null && \
 cat smoke.txt && echo " new requests: $(( $(grep -c 'prompt eval time' "$L") - ${before:-0} ))" || echo "SMOKE FAILED"
 ```
@@ -350,6 +354,9 @@ cannot drive pi's full-screen UI). Give it with their provider name and model id
 ```bash
 NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 PI_OFFLINE=1 pi --provider <PROV> --model <model id> --no-extensions --no-mcp
 ```
+
+Give the user §4's start block too, with their values written in: after a reboot, or once the
+server has been stopped, that is how they bring it back.
 
 **Say what "local" covers.** The model's answers come from this machine. `NO_PROXY` and `no_proxy`
 keep a proxy from the environment from carrying the prompt off the machine. `--no-extensions
