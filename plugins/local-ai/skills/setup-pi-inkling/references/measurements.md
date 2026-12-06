@@ -58,7 +58,7 @@ server check (§5) and the config check (§6). Run the first three, and the four
 condition beside it:
 
 ```bash
-P=8080; U="http://127.0.0.1:$P"   # your P, when the skill's §4 moved the server to another port
+P=8080; U="http://127.0.0.1:$P"   # your P (§4 may move it); on a diagnosis, U = the origin the skill took from pi's baseUrl
 curl --noproxy '*' -sS -m 5 -w ' [%{http_code}]\n' "$U/health"   # {"status":"ok"} [200] = up
 curl --noproxy '*' -fsS -m 5 "$U/v1/models"                   # data[].id must include your alias (inkling-pi)
 curl --noproxy '*' -fsS -m 5 "$U/props"                       # model_path ends in your BASE; default_generation_settings.n_ctx >= the -c of this run (65536 for Inkling); is_sleeping
@@ -71,7 +71,7 @@ exit 4 first: on a setup run, confirm that free memory covers the model; on a di
 the user. Otherwise run it:
 
 ```bash
-P=8080; U="http://127.0.0.1:$P"   # the same P as in the block above
+P=8080; U="http://127.0.0.1:$P"   # the same U as in the block above
 curl --noproxy '*' -fsS -m 120 "$U/lora-adapters"
 ```
 
@@ -86,7 +86,8 @@ the adapter, which is the required answer for another GGUF model served without 
   once, with no second entry or provider name that differs only by case. Read the
   model entry first and the provider second: a `baseUrl` or `"api"` on the model overrides the
   provider's. The effective `baseUrl` must be this server's `/v1` and the effective `"api"`
-  must be `"openai-completions"`. No `apiKey` or header value of the provider or the model may
+  must be `"openai-completions"`. The model's `contextWindow` must be set (pi assumes 128000 without it) and at most the `-c`
+  of this run, 65536 for Inkling (pi compacts by it, so a larger one overruns the server). No `apiKey` or header value of the provider or the model may
   start with `!`: pi runs such a value as a shell command on every request. The same holds for the
   `headers` of a `modelOverrides` entry for this model id, and for a `"key"` stored under the provider's name in `auth.json` in the same directory.
 

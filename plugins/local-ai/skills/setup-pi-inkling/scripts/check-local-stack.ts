@@ -22,9 +22,10 @@ Options:
   --pi-config <path>   Also check this pi models.json: the provider must list <alias>, and
                        once, and that model's effective baseUrl (its own, else the
                        provider's) must be exactly <origin>/v1 and its effective "api" must be
-                       "openai-completions", and no apiKey or header value may be a
-                       "!command" entry (pi executes those), nor the key stored
-                       for this provider in auth.json beside that file
+                       "openai-completions", its contextWindow must be set and at most
+                       --min-ctx (pi assumes 128000 when it is missing), and no apiKey or
+                       header value may be a "!command" entry (pi executes those), nor the
+                       key stored for this provider in auth.json beside that file
   --provider <name>    Provider name to look for in --pi-config (default: local)
   --json               Print the result as one JSON object
   --help               Show this help
@@ -61,6 +62,8 @@ establish the last two.`;
 // without them (measured on bun 1.3.11: neither NO_PROXY nor deleting them at runtime works).
 const PROXY_VARS = ["HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"];
 const RELAUNCHED = "CHECK_LOCAL_STACK_RELAUNCHED";
+// pi's documented default when a model entry sets no contextWindow (pi 1.7.0, docs/models-configuration.md).
+const PI_DEFAULT_CONTEXT_WINDOW = 128000;
 if (PROXY_VARS.some((key) => process.env[key])) {
   if (process.env[RELAUNCHED]) {
     console.error("check-local-stack: a proxy variable is still set after the proxy-free relaunch; unset it and re-run.");
@@ -353,10 +356,21 @@ async function checkPiConfig(opts: ReturnType<typeof parseArgs>): Promise<Check[
           ? "auth.json beside the config could not be read as JSON"
           : `auth.json stores a "!command" key for this provider, which pi would execute`,
   });
-  // pi compacts by its own contextWindow, so one above the server's -c would overrun the server.
-  const window = model?.contextWindow;
-  if (typeof window === "number" && window > opts.minCtx) {
-    checks.push({ name: "pi-context", ok: false, detail: `contextWindow ${window} is above the ${opts.minCtx} tokens required of the server` });
+  // pi compacts by its own contextWindow (128000 when the entry sets none), so one above the
+  // server's -c would overrun the server.
+  if (model) {
+    const window = model.contextWindow;
+    const missing = window === undefined;
+    const valid = typeof window === "number" && Number.isFinite(window) && window > 0;
+    checks.push({
+      name: "pi-context",
+      ok: valid && (window as number) <= opts.minCtx,
+      detail: missing
+        ? `no contextWindow: pi assumes ${PI_DEFAULT_CONTEXT_WINDOW} (set it, at most ${opts.minCtx})`
+        : valid
+          ? `contextWindow ${window} (need at most the ${opts.minCtx} tokens required of the server)`
+          : `contextWindow ${JSON.stringify(window)} is not a positive number (set it, at most ${opts.minCtx})`,
+    });
   }
   const rawApi = pick("api");
   checks.push({

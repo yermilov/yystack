@@ -13,8 +13,10 @@ API. Every macOS command below was run on 2026-12-04 or 2026-12-05 with llama.cp
 12774) and pi 1.7.0 on Apple silicon. Linux and other GPUs take the same `llama-server` and `pi`
 commands, but nothing here was exercised there: say so when you report on another platform.
 
-**Done means:** the bundled check prints `OK` for the server and for pi's config, one pi task
-changed a file on disk while the server log gained a request, the user knows the commands to
+**Done means:** the bundled check prints `OK` for the server and for pi's config (without bun:
+the by-hand reads of `references/measurements.md` §3 all match), one pi task
+changed a file on disk while the server log gained a request (or, where §7 allows it, that part
+is reported as not confirmed; a fit or diagnosis run is done at its own report), the user knows the commands to
 start and to stop, and nothing you started is left running unless they asked for it.
 
 ## Step 0 — register the run
@@ -49,7 +51,9 @@ it once, name each item as you start it, account for every one at the end.
 **Which machine?** Every command here reads or changes the machine your shell runs on. If that
 is not the machine the user means (a remote or cloud session asked about their laptop), run
 nothing, on any branch below: give the user each step's commands to run there and work from the
-output they paste.
+output they paste. Do the same for any one block this shell refuses (a sandbox may block the
+downloads, the writes under `$HOME` or the detached server): give the user that block and go on
+from its output.
 
 **Which run is this?** Decide before item 1:
 
@@ -59,7 +63,16 @@ output they paste.
   §1's commands.
 - **A diagnosis of a setup that exists** ("why is it slow", "it hangs", "is the adapter on?")
   starts at the table in *When it goes wrong* and uses §5's check, plus §6's read-only config
-  check when the question is whether pi uses this server. Report the cause. Download
+  check when the question is whether pi uses this server. First set `PROV`, the alias, `P` and
+  `BASE` to the user's setup, never to the defaults below: `PROV` is the provider in pi's
+  config (§6's file) holding the model they run, and that model's `id` goes to every check as
+  `--alias` (an `alias` FAIL then means the server does not serve the model pi asks for: report
+  what the server lists, never swap the alias to make it pass); `P` from the
+  effective `baseUrl` of that model (the model entry's own, else its provider's; when its host is
+  `localhost` or `[::1]`, pass that origin to the check's `--url` in place of `127.0.0.1`, and
+  when it is not on this machine, say so and stop), else from the `llama-<port>.pid` names under `$M/run`, else ask; `BASE` from the
+  file the check's `model` line reports (a `model` FAIL alone means `BASE` was wrong: set it and
+  re-run before reading any other line). Report the cause. Download
   nothing, start nothing and stop nothing unless the user then asks for the fix; complete the
   setup items as *skipped: diagnosis only*. If the server is not llama.cpp, the
   check does not apply: say that this skill does not cover that engine, and stop.
@@ -121,7 +134,8 @@ That holds for unified memory (Apple silicon) and for CPU-only runs. With a disc
 limit for `-ngl 999` is free VRAM (`nvidia-smi`): if the file does not fit there, lower `-ngl`
 or drop it, and say that this skill has no measurements for that machine.
 When the free memory cannot reach the IQ4_NL row's figure even after the user closes what they
-can, stop: no file in the base repository is smaller, so report that it does not fit. Disk needs the bytes still to download (a verified file already in `M` needs none) plus 5 GB. If too little memory is free,
+can, stop: no file in the base repository is smaller, so report that it does not fit.
+Disk needs the bytes still to download (a verified file already in `M` needs none) plus 5 GB. If too little memory is free,
 say what is using it and let the user decide what to close. Do not start the server into swap,
 because a swapping run measures the swap. Only the IQ4_NL row was run here; the Q8_0 row is its
 size plus the same margin.
@@ -158,7 +172,7 @@ elif curl -fL -C - --retry 3 -o "$M/Inkling-2-Mini-pi-adapted-lora-F16.gguf" \
   nohup curl -fL -C - --retry 3 -o "$M/$BASE" \
     "https://huggingface.co/ggml-org/Inkling-2-Mini-GGUF/resolve/0bdc580634ceac4c4d921f452777bf44228de9af/$BASE" \
     > "$M/download.log" 2>&1 < /dev/null &
-  d=$!; started="$(ps -o lstart= -p "$d" | xargs)"; : > "$M/download.pid"
+  d=$!; disown; started="$(ps -o lstart= -p "$d" | xargs)"; : > "$M/download.pid"
   [ -n "$started" ] && echo "$d $started" > "$M/download.pid" && echo "BASE DOWNLOAD pid=$d started=$started" \
     || echo "BASE DOWNLOAD ENDED AT ONCE: read $M/download.log, then verify below"
 else
@@ -196,8 +210,9 @@ shasum -a 256 "$M/$BASE" "$M/Inkling-2-Mini-pi-adapted-lora-F16.gguf"
 
 - The download ended and the file is **smaller**: read the last line of `download.log`, then
   re-run the same command. `-C -` resumes it, and on a complete file it exits 0.
-- A file is **larger**, its hash differs, or a re-run fails at once: it is not this revision,
-  and resuming cannot repair it. Move THAT file aside under a name that cannot collide
+- A file is **larger**, its hash differs, or a re-run fails at once with an error about the
+  range or the file (not a network or server error, which only needs a later re-run; read the
+  log): it is not this revision, and resuming cannot repair it. Move THAT file aside under a name that cannot collide
   (`F="$M/<the failing file>"; mv "$F" "$F.bad-$(date +%s)"`), tell the user, and download it
   afresh. Leave the other file alone.
 - **Files that were already there get the same verification.** Never serve a file whose size or
@@ -255,8 +270,12 @@ ready=1; i=0; while [ $i -lt 15 ] && kill -0 "$pid" 2>/dev/null; do
 - **Keep `--host 127.0.0.1`.** The server has no API key and allows every CORS origin (it warns
   about both at startup), so on another interface anyone on the network can use it.
 - `-c 65536` is the smallest context an agent session is comfortable in and what the measurements
-  here used. The adapter's card evaluated at 131072; raise it only with memory to spare, raise
-  §6's `contextWindow` with it, and pass `--min-ctx <that -c>` to every check.
+  here used. The adapter's card evaluated at 131072; raise it only with memory to spare. Whenever
+  `-c` is not 65536 (raised, or lowered by the user's choice), set §6's `contextWindow` to it and
+  pass `--min-ctx <that -c>` to every check. pi starts compacting at `contextWindow` minus its
+  `compaction.reserveTokens` (16384 by default in pi 1.7.0), so keep `-c` at 32768 or more. A
+  smaller window also needs pi's compaction settings retuned, which this skill does not cover:
+  say so rather than set it.
 - `--sleep-idle-seconds 900` unloads the model after 15 idle minutes and reloads it on the next
   request, so a forgotten server gives its memory back.
 - The wait makes at most 15 probes, about 90 s, and ends at once if your process has exited (so
@@ -328,7 +347,9 @@ bun run "SKILLDIR/scripts/check-local-stack.ts" --url "http://127.0.0.1:$P" --mo
 
 It passes only when no `apiKey` or header value of the entry, and no key stored for the
 provider in `auth.json` beside the file, is a `!command` (pi would run it), the model id is listed once (case ignored), its effective `baseUrl` (its own, else the
-provider's) is exactly this server, and its effective `api` is `openai-completions`. **Run it before any pi session on code
+provider's) is exactly this server, its effective `api` is `openai-completions`, and its
+`contextWindow` is set and at most the server's context (pi assumes 128000 when it is missing,
+which overruns a 65536 server). **Run it before any pi session on code
 the user wants kept on the machine**, not only at setup: it is the check that the entry still
 points here.
 
@@ -445,21 +466,23 @@ The first two columns are the diagnosis. The fix is for a setup run, or after th
 | Check: `context` FAIL | `-c` was missing or smaller than chosen | restart YOUR server with `-c 65536`, or with the smaller `-c` the user chose |
 | Check ends `LOADING`, exit 5 | the model is still loading | wait and re-run, at most three times (§4) |
 | Check ends `ASLEEP`, exit 4 | the idle sleep unloaded the model | `--wake` reads the adapter and reloads the model (§4) |
-| Check: `pi-context` FAIL | `contextWindow` is above the context the check requires of the server | pick one number N, at most the size the check's `context` line reports: set `contextWindow` to N (§6) and pass `--min-ctx N` to every check |
+| Check: `pi-context` FAIL, or long sessions fail once they pass the server's `-c` | `contextWindow` is missing (pi assumes 128000) or above the context the check requires of the server | pick one number N, at most the size the check's `context` line reports and at least §4's 32768 floor: set `contextWindow` to N (§6) and pass `--min-ctx N` to every check. A server below the floor needs a larger `-c` (yours) or its owner's decision |
 | Check: `pi-api`, `pi-baseUrl`, `pi-model`, `pi-commands` or `pi-auth` FAIL | pi's entry does not point at this server through chat completions | fix that key in `models.json` (§6) |
 | pi answers, zero new requests in the log | pi used another provider | check the two flags and `PROV`, then §6's check |
-| The machine starts swapping | too little free memory for this file and context | stop your server and report the memory numbers; a smaller `-c` is the user's call; then `contextWindow` must follow it and every check takes `--min-ctx <that -c>` |
+| The machine starts swapping | too little free memory for this file and context | stop your server and report the memory numbers; a smaller `-c` is the user's call, and §4's `-c` bullet says what must follow it |
 
 ## Another GGUF model
 
 The same steps serve any GGUF file that llama.cpp can load, with these changes. Nothing measured
 in this skill carries over to it.
 
-- **Fit (§1):** the file size is only the floor, and the 32 GB rule does not apply. The context
+- **Fit (§1):** the file size is only the floor, and §1's table does not apply. The context
   cache on top of the file depends on the model, so do not answer "yes" from Inkling's margin.
   On a fit-only run, report the floor, say the margin is unknown, and offer to measure it;
-  download and start nothing. On a setup run, measure it after §4. This prints the server's
-  memory in KB (with your own `M`, `P` and `BASE`):
+  download and start nothing. On a setup run, start the server only when free memory clearly
+  exceeds the file size, stop it at once if the machine starts swapping (*When it goes wrong*),
+  and measure the margin after §4. This prints the server's memory in KB (with your own `M`, `P`
+  and `BASE`):
 
   ```bash
   M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local
@@ -480,14 +503,14 @@ in this skill carries over to it.
     echo "ALREADY DOWNLOADING pid=$d: start nothing, poll it"
   else
     nohup curl -fL -C - --retry 3 -o "$M/$BASE" "$URL" > "$M/download.log" 2>&1 < /dev/null &
-    d=$!; started="$(ps -o lstart= -p "$d" | xargs)"; : > "$M/download.pid"
+    d=$!; disown; started="$(ps -o lstart= -p "$d" | xargs)"; : > "$M/download.pid"
     [ -n "$started" ] && echo "$d $started" > "$M/download.pid" && echo "BASE DOWNLOAD pid=$d started=$started" \
       || echo "BASE DOWNLOAD ENDED AT ONCE: read $M/download.log, then verify"
   fi
   ```
 - **Server (§4):** drop the `--lora` flag and choose your own `--alias`. Set `-c` to what the
-  model was trained for and the memory allows, not to Inkling's 65536, and carry that number
-  into `contextWindow` (§6) and `--min-ctx` on every check, and set `maxTokens` to at most a
+  model was trained for and the memory allows, not to Inkling's 65536, carry that number as
+  §4's `-c` bullet says, and set `maxTokens` to at most a
   quarter of it. Keep everything else. Serving a model does not make it call tools: if §7's
   task fails on a healthy server, report that this model did not complete a tool call under pi.
 - **Checks (§4–§6):** add `--no-lora --alias <yours>` to every check (it then requires that no adapter is applied) and keep `--model-file
@@ -505,6 +528,6 @@ in this skill carries over to it.
 - **`references/baseline-runs.md`** — what the skill changed against the bare model on three task
   prompts. Read it before a large change to the body, and re-run the prompts after it.
 
-Length verdict (§2): 2026-12-06 — 512 lines. A workflow skill: §1–§9, *When it goes wrong* and
+Length verdict (§2): 2026-12-06 — 533 lines. A workflow skill: §1–§9, *When it goes wrong* and
 *Another GGUF model* each keep their commands, exit-code table and safeguards inline, because the
 agent acts on them at that step; the measurements and the by-hand check are in `references/`.
