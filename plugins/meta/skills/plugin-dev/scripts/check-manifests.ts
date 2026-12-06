@@ -137,7 +137,7 @@ for (const name of new Set([...claudeNames, ...codexNames])) {
     if (!m) { bad(`${name}/${skill.name}: SKILL.md has no frontmatter block`); continue }
     let fm: any
     try { fm = Bun.YAML.parse(m[1]) } catch (e) { bad(`${name}/${skill.name}: frontmatter is not valid YAML (${(e as Error).message})`); continue }
-    if (!fm?.description) bad(`${name}/${skill.name}: frontmatter has no description — the skill can never trigger`)
+    if (!fm?.description) bad(`${name}/${skill.name}: frontmatter has no description — the skill can never trigger, and Codex refuses to load it`)
     if (fm?.name !== skill.name) bad(`${name}/${skill.name}: frontmatter name "${fm?.name}" differs from its directory`)
     const oa = join(skillsDir, skill.name, 'agents/openai.yaml')
     if (existsSync(oa)) { try { Bun.YAML.parse(readFileSync(oa, 'utf8')) } catch (e) { bad(`${name}/${skill.name}: agents/openai.yaml is not valid YAML (${(e as Error).message})`) } }

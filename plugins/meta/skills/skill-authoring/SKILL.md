@@ -140,9 +140,14 @@ exists, and keep the stop in the body either way.
   would the user be glad if the agent began it unasked, in the middle of other work, on a phrase
   that merely resembles it? If not, set `disable-model-invocation: true` and ship the Codex policy
   file. The description then never reaches the model, so the rules above stop applying to it:
-  write one or two sentences saying what the skill does, for the person reading the `/` menu.
-  Leave out `Use when`, trigger phrases and the boundary, ignore the 500–900 aim, and run no
-  trigger set (§7). Routing prose on a user-only skill is text nobody reads.
+  cut it to one short line naming what the skill does. Leave out `Use when`, trigger phrases and
+  the boundary, ignore the 500–900 aim, and run no trigger set (§7). Routing prose on a user-only
+  skill is text nobody reads.
+- **Do not delete that line, though it routes nothing.** Codex refuses a skill whose
+  `description` is missing or empty with ``missing field `description` `` (codex-cli 0.174.0, run
+  2026-12-06), so even an explicit `$skill` call finds nothing. Claude Code does load one
+  (2.1.337, same day); its docs say it then uses the first non-empty line of the body. So the
+  line stays for two reasons only: Codex's loader, and the text beside the name in the `/` menu.
 - **`disable-model-invocation: true` is also the mechanical fix for the Surprise Skill (§6).** A skill that
   deploys, publishes, spends money, messages someone, or rewrites history should be *unable* to
   auto-fire, not merely discouraged in prose. The cost: its description leaves context, so the model
@@ -499,7 +504,8 @@ not a check.
 **Activation (§1)**
 1. Who starts the skill was decided. A skill only a person starts carries
    `disable-model-invocation: true`, Codex's `policy.allow_implicit_invocation: false` and a
-   description of one or two sentences; items 2, 3, 5 and 6 then close as not applicable.
+   one-line description (kept only because Codex will not load a skill without one); items 2, 3,
+   5 and 6 then close as not applicable.
 2. The description names verbs, artifacts, situations and synonyms a stranger's prompt would use.
 3. It carries a `Do not use for…` boundary naming the right sibling — on BOTH sides of any mutual
    near-miss.

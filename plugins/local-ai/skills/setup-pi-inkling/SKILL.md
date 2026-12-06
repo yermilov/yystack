@@ -1,8 +1,6 @@
 ---
 name: setup-pi-inkling
-description: >-
-  Set up, verify and diagnose the pi coding agent on a model served from this machine:
-  Inkling-2-Mini with its pi-adapted LoRA, or another GGUF model, under llama.cpp.
+description: Set up the pi coding agent on a local model (Inkling-2-Mini, llama.cpp).
 disable-model-invocation: true
 ---
 
