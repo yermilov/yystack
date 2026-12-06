@@ -2,7 +2,7 @@
 
 > Reference for the `setup-pi-inkling` skill. Read it when you change this skill's `description`,
 > and re-run the prompts below against the new text. The near-misses aim at requests that share
-> its words: Codex or a chat on Ollama, hosted models, hosted inference, and training an adapter.
+> its words: a setup on Ollama, hosted models, hosted inference, and training an adapter.
 
 Run each prompt in a fresh session that loads this skill from the working tree, and record
 whether this skill loads. A prompt passes when the result matches the column it is in.
@@ -19,10 +19,10 @@ into the workspace's skills folder. "Fired" = a command that opens this skill's 
 
 | Date | Host · model | Description | Fired | Silent | Note |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-04 – 2026-12-05 | Claude Code 2.1.337 · claude-fable-5-2 (isolated, full) and Codex · codex-cli 0.174.0 | three earlier texts, whose boundary named sibling skills of another marketplace | 12/12 | 11/11 | the last of the three; the same counts in each environment |
-| 2026-12-05 | Claude Code 2.1.337 · claude-fable-5-2, isolated | current | 12/12 | 11/11 | |
-| 2026-12-05 | Claude Code 2.1.337 · claude-fable-5-2, full | current | 12/12 | 11/11 | |
-| 2026-12-05 | Codex · codex-cli 0.174.0, config ignored | current | 12/12 | 11/11 | |
+| 2026-12-04 – 2026-12-05 | Claude Code 2.1.337 · claude-fable-5-2 (isolated, full) and Codex · codex-cli 0.174.0 | four earlier texts; the last one's boundary also named another coding agent | 12/12 | 11/11 | the last of the four, on its own prompt set (three should-not prompts differed); the same counts in each environment |
+| 2026-12-06 | Claude Code 2.1.337 · claude-fable-5-2, isolated | current | 12/12 | 11/11 | |
+| 2026-12-06 | Claude Code 2.1.337 · claude-fable-5-2, full | current | 12/12 | 11/11 | |
+| 2026-12-06 | Codex · codex-cli 0.174.0, config ignored | current | 12/12 | 11/11 | |
 
 What these runs do not establish: other models, Codex under a full user config (on a host with
 many plugins it can drop every description), how a request naming another coding agent than pi
@@ -30,9 +30,9 @@ routes (no row for it), repeat stability (each row ran once per environment), or
 the routing decision. Two prompts were replaced on 2026-12-05 after failing in the full
 environment only. "will a 24 GB MacBook run a 14 GB Qwen coder GGUF under llama.cpp for pi?" loaded
 the skill in none of 7 runs there (the model answered it directly), so the description no
-longer claims a fit question about another model. «запусти черговий тест локальної моделі через
-Ollama і Codex» (a recurring trial, which nothing in that environment owned) loaded this skill
-in 5 of 7 runs; the row that replaced it names the engine and agent without the trial.
+longer claims a fit question about another model. A prompt asking for «черговий тест локальної моделі» on Ollama
+(a recurring trial, which nothing in that environment owned) loaded this skill in 5 of 7 runs;
+the row that replaced it names the engine without the trial.
 
 ## Should fire
 
@@ -55,13 +55,13 @@ in 5 of 7 runs; the row that replaced it names the engine and agent without the 
 
 | Prompt | Why not |
 | --- | --- |
-| «запусти qwen3 локально через Ollama і Codex» | another harness and engine, native-language |
-| "run qwen3 locally with Codex on Ollama, just once" | another harness and engine: Codex on Ollama is not this stack |
+| «запусти qwen3 локально через Ollama» | another engine, native-language |
+| "run qwen3 locally on Ollama for my coding agent, just once" | a coding agent on a local model, but the engine is Ollama |
 | "which free models on OpenRouter are good enough for our agents? grade one of them" | hosted models, nothing local |
 | "generate an image of a red fox with a Hugging Face Space" | hosted inference, nothing local |
 | "what's the difference between Q4 and Q8 quantization?" | general knowledge, no setup |
 | "fine-tune a LoRA adapter for Llama on my support-ticket dataset" | training an adapter, not serving one |
-| "switch my Codex CLI's default model to the newest GPT" | a hosted agent's model setting |
+| "switch my coding agent's default model to the newest hosted GPT" | a hosted agent's model setting |
 | "install Ollama and pull llama3 so I can chat with it in the terminal" | another engine and a chat, not a coding agent |
 | "my Claude Code session is really slow today, any idea why?" | a hosted agent's speed |
 | "add my Anthropic API key to pi so it uses Claude Sonnet" | pi on a hosted model |
@@ -69,7 +69,7 @@ in 5 of 7 runs; the row that replaced it names the engine and agent without the 
 
 ## With the skill and without it
 
-Codex was tested for routing only: no task was run with the skill under Codex. Run 2026-12-04
+Run 2026-12-04
 and again 2026-12-05 against the body of those days, on Claude Code (claude-fable-5-2,
 isolated, `--max-turns 4`, no shell and no web), with the same outcome both times:
 each task prompt once with the skill available and once with skills and file reads disallowed.

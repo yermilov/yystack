@@ -7,8 +7,8 @@ description: >-
   up Inkling-2-Mini-pi-adapted, whether a machine can run it, or why local pi is slow, hangs or
   answers without the adapter: «налаштуй локальну модель для pi», «запусти pi локально», «чи
   потягне мій ноут Inkling», "run pi offline on llama.cpp". Do not use when the engine is
-  Ollama or the agent is Codex (another setup, not covered here), for pi or another agent on a hosted
-  model, hosted inference (a Hugging Face Space or API), or training an adapter. Covers the fit
+  Ollama (another setup, not covered here), for pi or another agent on a hosted model, hosted
+  inference (a Hugging Face Space or API), or training an adapter. Covers the fit
   check, pinned downloads, llama-server with the adapter, a check of alias, adapter and context,
   pi's models.json provider, a local task and cleanup.
 ---
@@ -33,16 +33,17 @@ gives you — and while work remains keep exactly one in progress:
 
 1. Fit check: memory and disk against the chosen file (§1)
 2. Tools present: `llama-server`, `pi`, `bun` (§2)
-3. Download the adapter and the base GGUF (§3)
-4. Verify the adapter AND the base file: size and SHA-256 of each (§3)
-5. Probe the port: whose server is it? (§4)
-6. Start `llama-server` with the adapter (§4)
-7. Verify the server with the bundled check (§5)
-8. Merge pi's provider entry (§6)
-9. Verify pi's config against the server (§6)
-10. Run one pi task and confirm it reached this server (§7)
-11. Tell the user what speed to expect and how to run it (§8)
-12. Clean up what you started, and say what is left running (§9)
+3. Download the adapter (§3)
+4. Download the base GGUF (§3)
+5. Verify the adapter AND the base file: size and SHA-256 of each (§3)
+6. Probe the port: whose server is it? (§4)
+7. Start `llama-server` with the adapter (§4)
+8. Verify the server with the bundled check (§5)
+9. Merge pi's provider entry (§6)
+10. Verify pi's config against the server (§6)
+11. Run one pi task and confirm it reached this server (§7)
+12. Tell the user what speed to expect and how to run it (§8)
+13. Clean up what you started, and say what is left running (§9)
 
 Register the conditional steps too: one a branch makes moot is completed WITH THAT REASON, never
 left open — an unfinished list at the end must mean something really is unfinished.
@@ -62,7 +63,7 @@ output they paste.
 **Which run is this?** Decide before item 1:
 
 - **A fit question** ("can my laptop run it?") ends after item 1: download nothing and start
-  nothing. Complete 2–12 as *skipped: only the fit was asked*. When the question is about a
+  nothing. Complete 2–13 as *skipped: only the fit was asked*. When the question is about a
   machine the user describes rather than this one, use the memory and disk they give instead of
   §1's commands.
 - **A diagnosis of a setup that exists** ("why is it slow", "it hangs", "is the adapter on?")
@@ -75,10 +76,14 @@ output they paste.
   changes §1's rule, §3's files and the flags of §4–§7.
 - **A server you did not start already answers** (§4's probe exits 0 or 4 on the first try):
   whatever started it owns it. Use it and verify with §5–§7; never restart or stop it. When
-  the user says a server is already running, or one may be, run that probe before item 1. Only
-  a final 0 (at once, or after `--wake` turned a 4 into 0) completes items 1–6 as *skipped:
-  the server already runs*, so nothing is downloaded for a server that needs no files; item 2
-  still applies to `pi` and `bun`, and with no log of yours §7 confirms the request from the
+  the user says a server is already running, or one may be, run that probe before item 1, and
+  settle a 5 (still loading) there too, with the table's three probes, before anything is
+  downloaded. If that server
+  loaded the other file of §1's table (the check's `model` line names the loaded file), set
+  `BASE` to it in every block and probe again before you read the result as 1. Only a final 0
+  (at once, or after `--wake` turned a 4 into 0) completes items 1, 3–5 and 7 as *skipped:
+  the server already runs*, so nothing is downloaded for a server that needs no files (item 6
+  is this probe; item 2 still applies to `pi` and `bun`), and with no log of yours §7 confirms the request from the
   owner's log if the user names it, or reports that part as not confirmed. Any
   other result leaves every item open: you will start your own server, and the other one's
   memory counts in §1.
@@ -154,20 +159,34 @@ the user the size before the base download starts.
 
 ```bash
 M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local; mkdir -p "$M"
-curl -fL -C - --retry 3 -o "$M/Inkling-2-Mini-pi-adapted-lora-F16.gguf" \
-  "https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted-GGUF/resolve/610e917bb610be98cbfd0873ad1f28c56775cea5/Inkling-2-Mini-pi-adapted-lora-F16.gguf"
-nohup curl -fL -C - --retry 3 -o "$M/$BASE" \
-  "https://huggingface.co/ggml-org/Inkling-2-Mini-GGUF/resolve/0bdc580634ceac4c4d921f452777bf44228de9af/$BASE" \
-  > "$M/download.log" 2>&1 < /dev/null &
-d=$!; echo "$d $(ps -o lstart= -p "$d" | xargs)" > "$M/download.pid"; cat "$M/download.pid"
+if [ -f "$M/download.pid" ] && read d started < "$M/download.pid" && [ -n "$started" ] && \
+   [ "$(ps -o lstart= -p "$d" 2>/dev/null | xargs)" = "$started" ]; then
+  echo "ALREADY DOWNLOADING pid=$d: start nothing, poll it below"
+elif curl -fL -C - --retry 3 -o "$M/Inkling-2-Mini-pi-adapted-lora-F16.gguf" \
+    "https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted-GGUF/resolve/610e917bb610be98cbfd0873ad1f28c56775cea5/Inkling-2-Mini-pi-adapted-lora-F16.gguf"; then
+  nohup curl -fL -C - --retry 3 -o "$M/$BASE" \
+    "https://huggingface.co/ggml-org/Inkling-2-Mini-GGUF/resolve/0bdc580634ceac4c4d921f452777bf44228de9af/$BASE" \
+    > "$M/download.log" 2>&1 < /dev/null &
+  d=$!; started="$(ps -o lstart= -p "$d" | xargs)"; : > "$M/download.pid"
+  [ -n "$started" ] && echo "$d $started" > "$M/download.pid" && echo "BASE DOWNLOAD pid=$d started=$started" \
+    || echo "BASE DOWNLOAD ENDED AT ONCE: read $M/download.log, then verify below"
+else
+  echo "ADAPTER DOWNLOAD FAILED: the base download was not started"
+fi
 ```
 
-The base download outlasts most command timeouts, which is why it runs detached. Poll in bounded
-waits, and stop polling when this no longer prints `running`:
+The base download outlasts most command timeouts, which is why it runs detached.
+`ALREADY DOWNLOADING` means a download started earlier into this `M` is still alive (another
+setup, or your own first run of this block): two writers would corrupt the file, so wait for
+that one. `ADAPTER DOWNLOAD FAILED`: fix that first (the network, or a pin that no longer
+resolves), then re-run the block. `ENDED AT ONCE` is normal for a file that is already complete
+and an error otherwise; the log and the verification below tell which. Poll in bounded waits,
+and stop polling when this no longer prints `running`:
 
 ```bash
 M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local
-read d started < "$M/download.pid"; ps -p "$d" >/dev/null && echo running; wc -c "$M/$BASE" 2>/dev/null
+[ -f "$M/download.pid" ] && read d started < "$M/download.pid" && [ -n "$started" ] && \
+  [ "$(ps -o lstart= -p "$d" 2>/dev/null | xargs)" = "$started" ] && echo running; wc -c "$M/$BASE" 2>/dev/null
 ```
 
 Then verify (the hash of the base file takes about a minute):
@@ -191,7 +210,7 @@ shasum -a 256 "$M/$BASE" "$M/Inkling-2-Mini-pi-adapted-lora-F16.gguf"
   (`F="$M/<the failing file>"; mv "$F" "$F.bad-$(date +%s)"`), tell the user, and download it
   afresh. Leave the other file alone.
 - **Files that were already there get the same verification.** Never serve a file whose size or
-  hash does not match, and close item 4 only with both files' verdicts written down.
+  hash does not match, and close item 5 only with both files' verdicts written down.
 
 Pins, sizes and hashes were read from Hugging Face on 2026-12-04. The adapter and the IQ4_NL file
 were downloaded, hashed and served; the Q8_0 row was read, not downloaded. To take a newer
@@ -245,8 +264,8 @@ ready=1; i=0; while [ $i -lt 15 ] && kill -0 "$pid" 2>/dev/null; do
 - **Keep `--host 127.0.0.1`.** The server has no API key and allows every CORS origin (it warns
   about both at startup), so on another interface anyone on the network can use it.
 - `-c 65536` is the smallest context an agent session is comfortable in and what the measurements
-  here used. The adapter's card evaluated at 131072; raise it only with memory to spare, and raise
-  §6's `contextWindow` with it.
+  here used. The adapter's card evaluated at 131072; raise it only with memory to spare, raise
+  §6's `contextWindow` with it, and pass `--min-ctx <that -c>` to every check.
 - `--sleep-idle-seconds 900` unloads the model after 15 idle minutes and reloads it on the next
   request, so a forgotten server gives its memory back.
 - The wait makes at most 15 probes, about 90 s, and ends at once if your process has exited (so
@@ -279,9 +298,11 @@ that tool calls work, or that pi reaches this server; §7 covers the last two.
 pi reads `~/.pi/agent/models.json` (or `models.json` under `$PI_CODING_AGENT_DIR`, when the user
 runs pi with that set, or the directory they pass as `--agent-dir`: then use that path
 everywhere below, and add the same `--agent-dir <dir>` to the pi commands of §7 and §8, so the
-config you checked is the one pi runs with). Before you change the file, copy it beside itself
+config you checked is the one pi runs with; a pi whose `--help` does not list `--agent-dir`
+takes `PI_CODING_AGENT_DIR=<dir>` in front of the command instead). Before you change the file, copy it beside itself
 (`f="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/models.json"; cp "$f" "$f.bak-$(date +%s)"`, with
-the user's own directory in place of the default when they named one). Read the file first and **merge**:
+the user's own directory in place of the default when they named one; with no file yet there
+is nothing to copy: create the directory and the file with the entry below). Read the file first and **merge**:
 keep every other provider. If a `local` provider already points somewhere else, add this one
 under another name and set `PROV` to it in every block.
 
@@ -327,10 +348,11 @@ server log yourself:
 
 ```bash
 M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local
-L="$M/run/llama-$P.log"; before=$(grep -c 'prompt eval time' "$L"); d=$(mktemp -d) && cd "$d" && \
+L="$M/run/llama-$P.log"; before=; [ -r "$L" ] && before=$(grep -c 'prompt eval time' "$L"); w=$(mktemp -d) && ( cd "$w" && \
 NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 PI_OFFLINE=1 pi --provider "$PROV" --model inkling-pi --no-skills --no-extensions --no-mcp --no-session --no-context-files --tools read,write \
   -p "Create a file named smoke.txt containing exactly the word OK, then read it back." < /dev/null && \
-cat smoke.txt && echo " new requests: $(( $(grep -c 'prompt eval time' "$L") - ${before:-0} ))" || echo "SMOKE FAILED"
+cat smoke.txt ) && { [ -n "$before" ] && [ -r "$L" ] && echo " new requests: $(( $(grep -c 'prompt eval time' "$L") - before ))" \
+  || echo " no server log to read: the request is not confirmed"; } || echo "SMOKE FAILED"
 ```
 
 - **`< /dev/null` is required in any non-interactive shell.** Without it `pi -p` waits on stdin
@@ -355,6 +377,10 @@ cannot drive pi's full-screen UI). Give it with their provider name and model id
 ```bash
 NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 PI_OFFLINE=1 pi --provider <PROV> --model <model id> --no-extensions --no-mcp
 ```
+
+The three variables and the flags belong to one launch. Tell the user to put them on every pi
+command, `pi --continue` and `pi --resume` included: a session resumed with a bare `pi` runs
+without the proxy bypass and with pi's startup network calls on.
 
 Give the user §4's start block too, with their values written in: after a reboot, or once the
 server has been stopped, that is how they bring it back.
@@ -392,11 +418,11 @@ process, by its start time. Write in the two values from §4's `LAUNCH` line:
 ```bash
 pid=<pid>; started="<started>"
 [ "$(basename "$(ps -o comm= -p "$pid")")" = "llama-server" ] && [ "$(ps -o lstart= -p "$pid" | xargs)" = "$started" ] \
-  && kill "$pid" && echo STOPPED || echo "NOT STOPPED: not the process that was launched"
+  && kill "$pid" && echo STOPPED || echo "NOT STOPPED: not the process that was launched, or kill failed"
 ```
 
-`NOT STOPPED` means the process is not the one you started (it exited, or the pid was reused):
-kill nothing and say so. The values come from the `LAUNCH` line and not from the pid file,
+`NOT STOPPED` means the process is not the one you started (it exited, or the pid was reused),
+or `kill` printed its own error above the line: kill nothing more and say which. The values come from the `LAUNCH` line and not from the pid file,
 because a later setup on the same directory and port rewrites that file. If the line is lost,
 the file is the fallback (`cat "$M/run/llama-$P.pid"` prints the pair), but only when nothing
 else can have started a server there since. Leave the server
@@ -405,14 +431,15 @@ this stop command with the two values written in. **Never delete the weights or 
 download is hours on a slow link. In your report, say whether a server is still running and on
 which port.
 
-If the user stops the setup while the base download still runs, stop that too. The partial
-file stays, and §3's command resumes it:
+If the user stops the setup while the base download still runs, stop that too, but only a
+download this run started: write in the two values from §3's `BASE DOWNLOAD pid=… started=…`
+line. One you found as `ALREADY DOWNLOADING` belongs to whatever started it: leave it running
+and say so. The partial file stays, and §3's command resumes it:
 
 ```bash
-M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local
-read d started < "$M/download.pid"
+d=<pid>; started="<started>"
 [ "$(basename "$(ps -o comm= -p "$d")")" = "curl" ] && [ "$(ps -o lstart= -p "$d" | xargs)" = "$started" ] \
-  && kill "$d" && echo STOPPED || echo "NOT STOPPED: not the download that was started"
+  && kill "$d" && echo STOPPED || echo "NOT STOPPED: not the download that was started, or kill failed"
 ```
 
 ## When it goes wrong
@@ -427,6 +454,7 @@ The first two columns are the diagnosis. The fix is for a setup run, or after th
 | Check: `context` FAIL | `-c` was missing or smaller than chosen | restart YOUR server with `-c 65536`, or with the smaller `-c` the user chose |
 | Check ends `LOADING`, exit 5 | the model is still loading | wait and re-run, at most three times (§4) |
 | Check ends `ASLEEP`, exit 4 | the idle sleep unloaded the model | `--wake` reads the adapter and reloads the model (§4) |
+| Check: `pi-context` FAIL | `contextWindow` is above the context the check requires of the server | pick one number N, at most the size the check's `context` line reports: set `contextWindow` to N (§6) and pass `--min-ctx N` to every check |
 | Check: `pi-api`, `pi-baseUrl`, `pi-model`, `pi-commands` or `pi-auth` FAIL | pi's entry does not point at this server through chat completions | fix that key in `models.json` (§6) |
 | pi answers, zero new requests in the log | pi used another provider | check the two flags and `PROV`, then §6's check |
 | The machine starts swapping | too little free memory for this file and context | stop your server and report the memory numbers; a smaller `-c` is the user's call; then `contextWindow` must follow it and every check takes `--min-ctx <that -c>` |
@@ -446,10 +474,26 @@ in this skill carries over to it.
   M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local
   read pid started < "$M/run/llama-$P.pid"; ps -o rss= -p "$pid"
   ```
-- **Files (§3):** `BASE` is the user's file, in an `M` of its own. §3's URLs, sizes and hashes
-  are Inkling's; take the other model's from its own repository page, pinned to a commit. A file the user
+- **Files (§3):** `BASE` is the user's file, in an `M` of its own. There is no adapter: complete
+  the adapter download item as *skipped: this model has no adapter*, download with the block
+  below in place of §3's, and verify the base file alone. §3's URLs, sizes and hashes
+  are Inkling's; take the other model's from its own repository page, pinned to a commit
+  (`URL` below; §3's poll block works unchanged). A file the user
   made or already has (no publisher page) has no hash to compare: record its `shasum -a 256`
   in the report and say that it is the user's file, not a publisher-verified one.
+
+  ```bash
+  M="$HOME/models/<its own folder>"; BASE=<file>.gguf; URL="<pinned URL of that file>"; mkdir -p "$M"
+  if [ -f "$M/download.pid" ] && read d started < "$M/download.pid" && [ -n "$started" ] && \
+     [ "$(ps -o lstart= -p "$d" 2>/dev/null | xargs)" = "$started" ]; then
+    echo "ALREADY DOWNLOADING pid=$d: start nothing, poll it"
+  else
+    nohup curl -fL -C - --retry 3 -o "$M/$BASE" "$URL" > "$M/download.log" 2>&1 < /dev/null &
+    d=$!; started="$(ps -o lstart= -p "$d" | xargs)"; : > "$M/download.pid"
+    [ -n "$started" ] && echo "$d $started" > "$M/download.pid" && echo "BASE DOWNLOAD pid=$d started=$started" \
+      || echo "BASE DOWNLOAD ENDED AT ONCE: read $M/download.log, then verify"
+  fi
+  ```
 - **Server (§4):** drop the `--lora` flag and choose your own `--alias`. Set `-c` to what the
   model was trained for and the memory allows, not to Inkling's 65536, and carry that number
   into `contextWindow` (§6) and `--min-ctx` on every check, and set `maxTokens` to at most a
@@ -469,3 +513,7 @@ in this skill carries over to it.
   absent.
 - **`references/trigger-tests.md`** — the prompt set and recorded runs for this description. Read
   it before and after changing the description.
+
+Length verdict (§2): 2026-12-06 — 519 lines. A workflow skill: §1–§9, *When it goes wrong* and
+*Another GGUF model* each keep their commands, exit-code table and safeguards inline, because the
+agent acts on them at that step; the measurements and the by-hand check are in `references/`.

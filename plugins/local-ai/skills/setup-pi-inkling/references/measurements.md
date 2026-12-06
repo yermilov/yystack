@@ -64,9 +64,11 @@ curl --noproxy '*' -fsS -m 5 "$U/v1/models"                   # data[].id must i
 curl --noproxy '*' -fsS -m 5 "$U/props"                       # model_path ends in your BASE; default_generation_settings.n_ctx >= the -c of this run (65536 for Inkling); is_sleeping
 ```
 
-Stop here when `/props` said `is_sleeping` is true (or said nothing) and the user has not agreed
-to a reload: the next read wakes a sleeping server (§2). Otherwise run it straight away, and on
-a diagnosis ask the user first:
+The next read wakes a sleeping server (§2), so make it only when the three reads above matched
+(up, your alias, your `BASE`, the context): a server that failed one of them is not yours to
+wake. When `/props` said `is_sleeping` is true (or said nothing), follow the skill's §4 row for
+exit 4 first: on a setup run, confirm that free memory covers the model; on a diagnosis, ask
+the user. Otherwise run it:
 
 ```bash
 P=8080; U="http://127.0.0.1:$P"   # the same P as in the block above
@@ -115,8 +117,9 @@ which the server's chat template supports and enables by default.
   baseline 19.0 / 18.2 / 19.1; n-gram lookup 19.3 / 22.7 / 16.9; a small draft model 20.7 / 26.7 /
   14.2, and that one ran out of GPU memory with the default four slots. Faster on rewrites, slower
   on prose, so it is off. One run per cell does not establish the size of either effect.
-- **The Q8_0 base** (27.8 GB) on the 36 GB machine: it leaves too little memory for the rest of
-  the user's work. Not measured on a larger machine.
+- **The Q8_0 base** (27.8 GB) on the 36 GB machine: not downloaded or run. By the fit rule
+  (file size plus about 4.5 GB) it would leave too little memory for the rest of the user's
+  work. Not measured on any machine.
 - **A server started without `--lora`**, 2026-12-04, as a control: `/lora-adapters` returned `[]`
   while `/health` answered ok and the alias was listed. That silent success is what §5 of the skill
   guards against.
