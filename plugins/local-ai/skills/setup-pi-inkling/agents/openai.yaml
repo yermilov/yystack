@@ -1,0 +1,7 @@
+interface:
+  display_name: "Set up pi on a local model"
+  short_description: "Run the pi coding agent on Inkling-2-Mini with llama.cpp"
+  default_prompt: "Use $setup-pi-inkling to set up the pi coding agent on a local model on this machine."
+
+policy:
+  allow_implicit_invocation: false

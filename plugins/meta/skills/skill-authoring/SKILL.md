@@ -24,13 +24,13 @@ guide: how to make the prose itself good.
 > `references/trigger-tests.md`. To review a skill, work the Pre-ship checklist at the
 > end: it is the review procedure. If you change this skill, keep it a worked example.
 
-Length verdict (§2): 2026-11-16 — 590 lines. Every section still inline is a ruling an author
+Length verdict (§2): 2026-12-06 — 605 lines. Every section still inline is a ruling an author
 applies while writing (§1 activation and the two-host flag table, §2 tiers, §3 voice, §4
 generalising, §5 bundling, §7 testing, §8 maintenance rulings, §9 portability); evidence, sources
 and mechanics live in `references/`. Three choices keep it over 500 on purpose: the Step-0 block
 stays inline because it is the template every workflow skill adapts and the source of the marker
 `audit-markers.ts` checks; the §6 table stays as an index, where a row whose rule a section states
-points at that section; and the pre-ship checklist has 44 items because it is the review procedure,
+points at that section; and the pre-ship checklist has 45 items because it is the review procedure,
 so §2's one-item-per-skippable-check rule applies to it too. A further cut would mean splitting this
 guide into two skills, which is not proposed.
 
@@ -135,7 +135,15 @@ equivalent, so a hidden knowledge skill stays visible in Codex's menu. So for a 
 both hosts, the confirmation stop in the body is the only gate both read: set the flag where it
 exists, and keep the stop in the body either way.
 
-- **`disable-model-invocation: true` is the mechanical fix for the Surprise Skill (§6).** A skill that
+- **Decide who starts the skill before you write its description.** A skill only a person starts
+  is user-only: a one-time setup or install, a migration, a release, a personal routine. The test:
+  would the user be glad if the agent began it unasked, in the middle of other work, on a phrase
+  that merely resembles it? If not, set `disable-model-invocation: true` and ship the Codex policy
+  file. The description then never reaches the model, so the rules above stop applying to it:
+  write one or two sentences saying what the skill does, for the person reading the `/` menu.
+  Leave out `Use when`, trigger phrases and the boundary, ignore the 500–900 aim, and run no
+  trigger set (§7). Routing prose on a user-only skill is text nobody reads.
+- **`disable-model-invocation: true` is also the mechanical fix for the Surprise Skill (§6).** A skill that
   deploys, publishes, spends money, messages someone, or rewrites history should be *unable* to
   auto-fire, not merely discouraged in prose. The cost: its description leaves context, so the model
   can no longer *suggest* it at the right moment. Take that trade only when the timing is genuinely
@@ -239,7 +247,7 @@ one that did eight. Test every item: *could it be closed while a named sub-check
 performed?* Then split it — but **bound the splitting** at *skippable with consequence and invisibly
 so*, not *decomposable*; below that line the item stays whole and **its close carries the
 enumeration**. Unlike the marker, this is a **property**: no string detects it, so its audit is that
-per-item test plus checklist item 44 (§8 says why the distinction matters).
+per-item test plus checklist item 45 (§8 says why the distinction matters).
 
 **Length: a workflow skill may run past the ~100–250 default** — budget it per step, with one
 reference per deep step, keeping each step's order, branch conditions and rulings inline. The over-500
@@ -383,6 +391,7 @@ rule itself.
 | **Lint Leakage** | restates Prettier/ESLint/TS rules | say which command to run + what a failure means; don't restate the rulebook |
 | **Setup Bloat** | inlines `brew/npm install …` + env setup steps | assume the tools are installed; move install/setup to a reference the agent reads only *on failure* |
 | **Rotten Date** | silently wrong over time | §8 — date it |
+| **Routed Menu Item** | a skill only a person starts carries trigger phrases, and can auto-fire on a lookalike request | §1 — make it user-only, shrink the description to a label |
 | **Surprise Skill** | auto-runs destructive/expensive/private actions | §1 — confirm in the body, plus the host's flag |
 | **Decorative Checklist** | a workflow skill's steps get skimmed — the agent does 1, 3 and 7 and calls it done | §2 — the Step-0 block |
 | **All-or-Nothing Gate** | a completeness rule makes runs record *nothing* | gate the CONCLUSION, not the RECORDING: partial input is always recorded with a coverage line (`partial pass: 7/16, missing: …`); only the derived verdict waits for full coverage (`references/precedents.md` §6) |
@@ -402,6 +411,8 @@ You don't know a skill helps until you compare **with-skill vs. no-skill** on th
 - **Heavyweight (shared/production skills):** blind A/B against a rubric (task success, correctness,
   completeness, brevity, intent, tool use, safety, recoverability). Worth building a harness once
   rather than hand-scoring every time.
+
+A user-only skill (§1) has no trigger set: the model never routes to it. Run only the task prompts.
 
 This skill's own set is `references/trigger-tests.md`. Copy its shape for yours.
 
@@ -486,64 +497,67 @@ and close an item that does not apply WITH THAT REASON. A "clean" that cannot na
 not a check.
 
 **Activation (§1)**
-1. The description names verbs, artifacts, situations and synonyms a stranger's prompt would use.
-2. It carries a `Do not use for…` boundary naming the right sibling — on BOTH sides of any mutual
+1. Who starts the skill was decided. A skill only a person starts carries
+   `disable-model-invocation: true`, Codex's `policy.allow_implicit_invocation: false` and a
+   description of one or two sentences; items 2, 3, 5 and 6 then close as not applicable.
+2. The description names verbs, artifacts, situations and synonyms a stranger's prompt would use.
+3. It carries a `Do not use for…` boundary naming the right sibling — on BOTH sides of any mutual
    near-miss.
-3. `audit-frontmatter.ts` passes: under the 1024-character cap, `name` = directory and in the
+4. `audit-frontmatter.ts` passes: under the 1024-character cap, `name` = directory and in the
    spec's format.
-4. The description is in the 500–900 band (the same script warns outside it).
-5. The ~10/~10 trigger set was RUN on the shipped description, and the run is recorded.
+5. The description is in the 500–900 band (the same script warns outside it).
+6. The ~10/~10 trigger set was RUN on the shipped description, and the run is recorded.
 
 **Structure (§2)**
-6. The body is lean (~100–250 lines), or longer for a stated reason.
-7. Past 500 lines, it carries a `Length verdict (§2):` line that is still true.
-8. Tier-3 material is in bundled files, each signposted with WHEN to read it.
-9. Every moved rule took both halves with it: nothing is left only-prohibited inline.
-10. Reading the body alone, the agent knows which way to go at every branch.
-11. Each safeguard sits at the step it guards, not only in a preamble.
+7. The body is lean (~100–250 lines), or longer for a stated reason.
+8. Past 500 lines, it carries a `Length verdict (§2):` line that is still true.
+9. Tier-3 material is in bundled files, each signposted with WHEN to read it.
+10. Every moved rule took both halves with it: nothing is left only-prohibited inline.
+11. Reading the body alone, the agent knows which way to go at every branch.
+12. Each safeguard sits at the step it guards, not only in a preamble.
 
 **Writing (§3–§4)**
-12. Imperative voice, with the why where it changes behaviour.
-13. Must/Never only for hard rules, Default/Prefer for the rest; no wall of caps.
-14. Each rule is stated once in this file.
-15. Nothing contradicts a sibling skill, `CLAUDE.md` or a tool's own description.
-16. It encodes intent and a Definition of Done, not keystrokes.
-17. Examples use generic placeholders, not your names, paths or dates.
-18. Every worked example earns its cage, or an expressive interface replaces it.
-19. A fragile, irreversible step gives the exact command, not a paraphrase.
-20. The skill says what to do when its primary path fails.
+13. Imperative voice, with the why where it changes behaviour.
+14. Must/Never only for hard rules, Default/Prefer for the rest; no wall of caps.
+15. Each rule is stated once in this file.
+16. Nothing contradicts a sibling skill, `CLAUDE.md` or a tool's own description.
+17. It encodes intent and a Definition of Done, not keystrokes.
+18. Examples use generic placeholders, not your names, paths or dates.
+19. Every worked example earns its cage, or an expressive interface replaces it.
+20. A fragile, irreversible step gives the exact command, not a paraphrase.
+21. The skill says what to do when its primary path fails.
 
 **Bundling and testing (§5, §7)**
-21. Each bundled thing is in its highest-fidelity form (code, tests or a mockup over prose).
-22. At least one validation mechanism ships with the skill.
-23. Each bundled script's `--help`, read by running it, matches what the body says.
-24. A bad argument to each script exits non-zero with a reason.
-25. Every documented invocation of a bundled script runs from any working directory: a name on
+22. Each bundled thing is in its highest-fidelity form (code, tests or a mockup over prose).
+23. At least one validation mechanism ships with the skill.
+24. Each bundled script's `--help`, read by running it, matches what the body says.
+25. A bad argument to each script exits non-zero with a reason.
+26. Every documented invocation of a bundled script runs from any working directory: a name on
     `PATH` or a quoted placeholder, never a repo-relative path or `$SKILL_DIR`.
-26. Each script is a pure transformation: no supervising, no state, no retry.
-27. Each script is in §5's language order, or says in the file why not.
-28. A script taking a URL matches its host exactly and passes on a canonical URL.
-29. With-skill vs baseline was run on real task prompts, and recorded.
+27. Each script is a pure transformation: no supervising, no state, no retry.
+28. Each script is in §5's language order, or says in the file why not.
+29. A script taking a URL matches its host exactly and passes on a canonical URL.
+30. With-skill vs baseline was run on real task prompts, and recorded.
 
 **Maintenance and safety (§8)**
-30. Volatile facts are dated.
-31. Every measurement says what it does not establish.
-32. The commands the skill prescribes were RUN, not read.
-33. The skill's own scope claims hold against its body.
-34. After each fix, the file was grepped for other routes to the same failure.
-35. A rule every skill must follow ships with its audit and its rollout.
-36. Destructive or external actions stop for confirmation in the body (plus the host's flag, §1).
+31. Volatile facts are dated.
+32. Every measurement says what it does not establish.
+33. The commands the skill prescribes were RUN, not read.
+34. The skill's own scope claims hold against its body.
+35. After each fix, the file was grepped for other routes to the same failure.
+36. A rule every skill must follow ships with its audit and its rollout.
+37. Destructive or external actions stop for confirmation in the body (plus the host's flag, §1).
 
 **Hosts and workflows (§9, §2)**
-37. The body names capabilities, not one host's tools.
-38. A step that is not universal is gated with a fallback.
-39. Nothing hard-depends on harness specifics (fixed paths, a tool callable this turn).
-40. It was tested on each host it ships to.
-41. `plugin-dev`'s packaging checklist was run too.
-42. A workflow skill opens with a Step-0 block (§2) carrying one marker sentence verbatim
+38. The body names capabilities, not one host's tools.
+39. A step that is not universal is gated with a fallback.
+40. Nothing hard-depends on harness specifics (fixed paths, a tool callable this turn).
+41. It was tested on each host it ships to.
+42. `plugin-dev`'s packaging checklist was run too.
+43. A workflow skill opens with a Step-0 block (§2) carrying one marker sentence verbatim
     (`audit-markers.ts` checks the marker).
-43. Every item of that block maps to a named place in the body, and vice versa.
-44. No item bundles independently-skippable checks.
+44. Every item of that block maps to a named place in the body, and vice versa.
+45. No item bundles independently-skippable checks.
 
 ## Bundled resources
 
@@ -562,7 +576,8 @@ not a check.
 - **`references/trigger-tests.md`** — should-fire and should-not-fire prompts for this skill and the
   run record. Read it when you change the description, and re-run them.
 - **`scripts/audit-frontmatter.ts`** — the frontmatter audit: the 1024 cap and the 500–900 band
-  (a warning), missing boundaries, name↔directory and the name format, blank or non-string fields,
+  (a warning), missing boundaries, user-only skills (a long description, the flag set for one
+  host only, or a malformed `agents/openai.yaml`), name↔directory and the name format, blank or non-string fields,
   unparseable YAML. Run it before shipping a description change and at the start of
   any library-wide sweep (§1).
 - **`scripts/audit-markers.ts`** — the two string mandates: the `Length verdict (§2):` line over 500

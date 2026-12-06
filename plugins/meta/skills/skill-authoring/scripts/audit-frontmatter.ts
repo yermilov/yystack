@@ -12,6 +12,11 @@
  *   - `name` vs its directory, and `name` against the Agent Skills spec's format (1–64 characters of
  *     a-z, 0-9 and single hyphens, none leading or trailing — agentskills.io/specification, read
  *     2026-11-15), which host validators enforce
+ *   - user-only skills (SKILL.md §1): with `disable-model-invocation: true` in the frontmatter AND
+ *     `policy.allow_implicit_invocation: false` in `agents/openai.yaml`, no host routes on the
+ *     description, so the skill is left out of the under-aim and no-boundary lists and a
+ *     description longer than a menu label is reported instead. With only one of the two, the
+ *     skill is reported as user-only on one host and stays in the routing lists
  *   - frontmatter that will not parse at all — which is counted in NONE of the other buckets, so it
  *     is announced up front rather than only at the end
  *
@@ -30,6 +35,9 @@ const AIM_MAX = 900
 // The spec's name rule: lowercase alphanumerics separated by single hyphens, at most 64 characters.
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const NAME_MAX = 64
+// A user-only skill's description is a label for the `/` menu (SKILL.md §1). Past this it is likely
+// still carrying routing prose nobody reads. A warning.
+const LABEL_MAX = 300
 const BOUNDARY = /do not use (for|it|this|to|when|on)|not for\b|—\s*that'?s\b/i
 
 interface Row {
@@ -38,6 +46,10 @@ interface Row {
   dir: string
   length: number
   boundary: boolean
+  /** `disable-model-invocation: true` in the frontmatter (Claude Code). */
+  userOnly: boolean
+  /** `policy.allow_implicit_invocation: false` in agents/openai.yaml beside the skill (Codex). */
+  codexExplicitOnly: boolean
   error?: string
 }
 
@@ -50,7 +62,12 @@ Exits 1 on the defects a machine can be sure of: frontmatter that will not parse
 non-string or blank name/description, a name that disagrees with its directory or breaks the spec's
 format (1–${NAME_MAX} characters of a-z, 0-9 and single hyphens), and a description over the
 ${CAP}-character cap. Descriptions outside the ${AIM_MIN}–${AIM_MAX} aim and missing boundaries are reported but do not
-fail the run — both need a human read. Exits 2 when the audit cannot run: an unreadable root or no
+fail the run — both need a human read. A skill that is user-only on both hosts
+(disable-model-invocation: true in the frontmatter AND policy.allow_implicit_invocation: false in
+agents/openai.yaml) is left out of the under-aim and no-boundary lists and reported when its
+description is over ${LABEL_MAX} characters. A skill with only one of the two is reported, and stays in the
+routing lists, because the other host still routes on its description. Warnings too. An
+agents/openai.yaml that is not YAML, or whose interface or policy is not a mapping, fails the run. Exits 2 when the audit cannot run: an unreadable root or no
 plugins/*/skills/*/SKILL.md under it, an unknown flag or a second root, or a Bun without its YAML
 parser (< 1.3).`)
   process.exit(0)
@@ -109,7 +126,29 @@ for (const rel of paths) {
     process.exit(2)
   }
   const dir = basename(dirname(full))
-  const base: Row = { path: rel, name: '', dir, length: 0, boundary: false }
+  const base: Row = { path: rel, name: '', dir, length: 0, boundary: false, userOnly: false, codexExplicitOnly: false }
+  // The Codex half of "user-only" lives in a sibling file. Absent is the normal case; unparseable
+  // is reported as a broken skill, because Codex would then load the skill as model-invocable.
+  const policyFile = Bun.file(join(dirname(full), 'agents', 'openai.yaml'))
+  let policyError: string | undefined
+  if (await policyFile.exists()) {
+    try {
+      const y = Bun.YAML.parse(await policyFile.text()) as unknown
+      // Codex reads the whole file before it applies the policy, so a wrongly-shaped block anywhere
+      // (`interface: some text`) leaves the policy unloaded. Only the top-level shape is checked
+      // here; the host's own validator has the full schema.
+      const isMap = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+      const badBlock = !isMap(y) ? 'the file' : ['interface', 'policy'].find((k) => k in y && !isMap(y[k]))
+      if (badBlock) policyError = `agents/openai.yaml: ${badBlock} is not a mapping, so Codex loads none of the file`
+      else base.codexExplicitOnly = (y as { policy?: Record<string, unknown> }).policy?.allow_implicit_invocation === false
+    } catch (e) {
+      policyError = `agents/openai.yaml is not valid YAML: ${(e as Error).message}`
+    }
+  }
+  if (policyError) {
+    rows.push({ ...base, error: policyError })
+    continue
+  }
 
   // Both delimiters must be a line of EXACTLY `---` — not `----`, `---note`, or `---` with trailing
   // spaces, all of which the host's validator refuses. Only a stray CR (CRLF file) is forgiven. A
@@ -141,6 +180,7 @@ for (const rel of paths) {
       // so `.length` would double-count every emoji and fail a description that is actually legal.
       length: [...description].length,
       boundary: BOUNDARY.test(description),
+      userOnly: fm['disable-model-invocation'] === true,
     })
   } catch (err) {
     rows.push({ ...base, error: `frontmatter is not valid YAML: ${(err as Error).message}` })
@@ -150,13 +190,19 @@ for (const rel of paths) {
 const broken = rows.filter((r) => r.error)
 const overCap = rows.filter((r) => !r.error && r.length > CAP)
 const longish = rows.filter((r) => !r.error && r.length <= CAP && r.length > AIM_MAX)
-const shortish = rows.filter((r) => !r.error && r.length < AIM_MIN)
+// The routing checks are skipped only when NO host routes on the description. With the flag on one
+// host only, the other still reads it, so the skill stays in the under-aim and boundary lists.
+const labelOnly = (r: Row) => r.userOnly && r.codexExplicitOnly
+const shortish = rows.filter((r) => !r.error && !labelOnly(r) && r.length < AIM_MIN)
+const userOnly = rows.filter((r) => !r.error && labelOnly(r))
+const longLabel = userOnly.filter((r) => r.length > LABEL_MAX)
+const oneHostOnly = rows.filter((r) => !r.error && r.userOnly !== r.codexExplicitOnly)
 const mismatched = rows.filter((r) => !r.error && r.name !== r.dir)
 const badName = rows.filter((r) => !r.error && (!NAME.test(r.name) || r.name.length > NAME_MAX))
-const noBoundary = rows.filter((r) => !r.error && !r.boundary)
+const noBoundary = rows.filter((r) => !r.error && !labelOnly(r) && !r.boundary)
 
 if (asJson) {
-  console.log(JSON.stringify({ root, rows, overCap, overAim: longish, underAim: shortish, mismatched, badName, noBoundary }, null, 2))
+  console.log(JSON.stringify({ root, rows, overCap, overAim: longish, underAim: shortish, mismatched, badName, noBoundary, userOnly, longLabel, oneHostOnly }, null, 2))
 } else {
   const line = (r: Row) => `  ${String(r.length).padStart(4)}  ${r.path}`
   console.log(`${rows.length} skills under ${root}\n`)
@@ -191,6 +237,17 @@ if (asJson) {
 
   console.log(`\nno boundary in the description — shortlist, read each: ${noBoundary.length}`)
   noBoundary.forEach((r) => console.log(`  ${r.path}`))
+
+  console.log(`\nuser-only skills (on both hosts) — not in the under-aim or boundary lists: ${userOnly.length}`)
+  userOnly.forEach((r) => console.log(line(r)))
+
+  console.log(`\nuser-only with a description over ${LABEL_MAX} chars (warning) — nobody routes on it, cut to a label: ${longLabel.length}`)
+  longLabel.forEach((r) => console.log(line(r)))
+
+  console.log(`\nuser-only on one host only (warning) — the other host can still start it unasked: ${oneHostOnly.length}`)
+  oneHostOnly.forEach((r) =>
+    console.log(`  ${r.path} — ${r.userOnly ? 'no policy.allow_implicit_invocation: false in agents/openai.yaml' : 'no disable-model-invocation: true in the frontmatter'}`),
+  )
 
   if (broken.length) {
     console.log(`\nunreadable frontmatter: ${broken.length}`)

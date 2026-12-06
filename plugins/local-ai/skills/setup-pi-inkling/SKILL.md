@@ -1,16 +1,9 @@
 ---
 name: setup-pi-inkling
 description: >-
-  Set up, verify and diagnose the pi coding agent running on the user's own machine: pi on
-  Inkling-2-Mini with its pi-adapted LoRA (or another GGUF model), served by llama.cpp. Use when
-  asked to run pi, or a coding agent the user does not name, on a local or offline model, to set
-  up Inkling-2-Mini-pi-adapted, whether a machine can run it, or why local pi is slow, hangs or
-  answers without the adapter: «налаштуй локальну модель для pi», «запусти pi локально», «чи
-  потягне мій ноут Inkling», "run pi offline on llama.cpp". Do not use when the engine is
-  Ollama (another setup, not covered here), for pi or another agent on a hosted model, hosted
-  inference (a Hugging Face Space or API), or training an adapter. Covers the fit
-  check, pinned downloads, llama-server with the adapter, a check of alias, adapter and context,
-  pi's models.json provider, a local task and cleanup.
+  Set up, verify and diagnose the pi coding agent on a model served from this machine:
+  Inkling-2-Mini with its pi-adapted LoRA, or another GGUF model, under llama.cpp.
+disable-model-invocation: true
 ---
 
 # Run pi on a local model (Inkling-2-Mini + pi adapter, llama.cpp)
@@ -511,9 +504,9 @@ in this skill carries over to it.
   speculative-decoding measurements with their limits, what pi sends, and the by-hand version of
   the check. Read it for a "why is it slow" or "is X worth enabling" question, or when bun is
   absent.
-- **`references/trigger-tests.md`** — the prompt set and recorded runs for this description. Read
-  it before and after changing the description.
+- **`references/baseline-runs.md`** — what the skill changed against the bare model on three task
+  prompts. Read it before a large change to the body, and re-run the prompts after it.
 
-Length verdict (§2): 2026-12-06 — 519 lines. A workflow skill: §1–§9, *When it goes wrong* and
+Length verdict (§2): 2026-12-06 — 512 lines. A workflow skill: §1–§9, *When it goes wrong* and
 *Another GGUF model* each keep their commands, exit-code table and safeguards inline, because the
 agent acts on them at that step; the measurements and the by-hand check are in `references/`.
