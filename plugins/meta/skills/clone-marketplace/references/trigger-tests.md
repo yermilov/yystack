@@ -6,23 +6,12 @@
 > one current), `enable-autoupdate` (keeping it current), `install-bun` (the runtime its script needs)
 > and `skill-authoring` (writing skill prose).
 
-Run each prompt in a fresh session that loads this skill from the working tree (see **How it was
-run**), and record whether this skill
-loads. A prompt passes when the result matches the column it is in. Record each run below.
+Run each prompt in a fresh session that loads this skill from the working tree, and note whether
+this skill loads. A prompt passes when the result matches the column it is in.
 
-**How it was run:** a fresh `claude -p` per prompt from an empty directory, `--plugin-dir` on the
+**How to run:** a fresh `claude -p` per prompt from an empty directory, `--plugin-dir` on the
 working tree, `--max-turns 2`, MCP servers cut off, and writes/shell/web/subagents/workflows
 disallowed. "Fired" = a `Skill` call naming exactly this skill.
-
-**Runs:**
-
-| Date | Host · model | Description | Fired | Silent | Note |
-| --- | --- | --- | --- | --- | --- |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | previous | 10/10 | 10/10 | first measured run |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | current (this commit) | 10/10 | 10/10 | enable-autoupdate named in the boundary |
-
-What these runs do not establish: Codex routing (not run), other models, repeat stability (each prompt
-ran once), or anything past the routing decision.
 
 ## Should fire
 

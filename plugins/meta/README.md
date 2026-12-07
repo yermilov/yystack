@@ -17,16 +17,17 @@ bootstrapped with `clone-marketplace` carries a copy of it. It ships six skills 
   marketplace-health).
 - **skill-authoring** — how to write, structure, and review great Agent Skills (SKILL.md files): the
   description/frontmatter that decides triggering, progressive-disclosure structure and length,
-  writing style for an LLM reader, when to bundle scripts/references/assets, named anti-patterns,
+  the opening prompt every action skill starts with, writing style for an LLM reader with no
+  authoring history in the file, when to bundle scripts/references/assets, named anti-patterns,
   and how to make one skill portable across both Claude and Codex. Gives **workflow skills** their own
   contract — the copyable Step-0 TODO block a running agent registers, **one item per
   independently-skippable check** so a partly-done step can't close as done, a per-kind skeleton, and
-  length budgeted per step with each deep step's evidence in `references/`. Carries the **Claude 5
+  length budgeted per step with each deep step's detail in `references/`. Carries the **Claude 5
   context-engineering reversals** — under-constrain on purpose, design interfaces instead of giving
-  examples, prefer references in code form — with the measured precedents in `references/`, a
+  examples, prefer references in code form — with a
   trigger-test set for itself, `scripts/audit-frontmatter.ts` (every description against the loader's
-  cap, every name against the spec's format) and `scripts/audit-markers.ts` (the `Length verdict` line and the Step-0 marker, ignoring
-  quotes inside code).
+  cap, every name against the spec's format) and `scripts/audit-markers.ts` (the opening paragraph, dates and other
+  authoring history, the Step-0 marker, ignoring quotes inside code).
 - **marketplace-health** — diagnose an already-installed marketplace on **Claude Code or Codex**: is
   the latest published version of each plugin actually installed (vs a stale cached copy), and is
   auto-update active so it stays current? Ships `scripts/check-health.ts`, a read-only check that

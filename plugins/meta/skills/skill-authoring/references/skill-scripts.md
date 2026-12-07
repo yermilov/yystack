@@ -3,7 +3,7 @@
 > Reference for the `skill-authoring` skill. The **rulings** are inline in `SKILL.md` §5 — the
 > language order, the line a script may not cross, the rule that a documented command must reach a
 > runnable form from what the agent already has, and how a script treats its arguments and errors.
-> This file holds why each exists, what each cost when it was missing, and the recipes you copy.
+> This file holds why each exists and the recipes you copy.
 > Read it before you add a `scripts/` file, or when one you own has started to grow.
 
 ## 1. Language: TypeScript + bun first, Python if you must, anything else exceptionally
@@ -28,7 +28,7 @@ that runs unattended, whose failures are read by a model rather than a human.
 
 Bash is the tempting default for anything that shells out, and it is the worst of the three for a
 file that reports to a model, because **its characteristic failures are silent successes** — the
-script reports done, and the wrong answer travels. Each of these has been paid for at least once:
+script reports done, and the wrong answer travels:
 
 - **`set -e` plus a counting pipeline kills the script with no diagnostic.** `n=$(… | grep -c …)`
   exits the whole script when the count is zero, because `grep` returns 1 on no matches — and zero
@@ -65,11 +65,9 @@ It may not own any of these three:
 Any one of the three means it is a program, and a program belongs in a real codebase, where it can
 have types, tests and a review history.
 
-**The line is not size, and getting that wrong is the common mistake.** Measured across one
-marketplace (2026-08; a snapshot of that library, not a size limit): the largest script in it,
-at 865 lines, was in exactly the right place — a deterministic converter, no state, nothing supervised. The one that had to be removed was **shorter**, at 473
-lines, and it was the only script in the collection that supervised another process, kept state
-between invocations *and* retried. All three at once.
+**The line is not size, and getting that wrong is the common mistake.** A deterministic converter
+of several hundred lines, with no state and nothing supervised, is in the right place. A script half
+that long that supervises another process, keeps state between invocations or retries is not.
 
 So when deciding, do not ask how long the file is. Ask whether it **supervises, remembers, or
 retries**. If your honest answer to any of those is yes, the file is in the wrong place, and every
@@ -84,20 +82,15 @@ because you test from the one directory where your command happens to work.
 control** — pasting it unchanged if it looks complete. So the printed form must get to something
 executable using only values the agent is holding. It may never depend on state that is simply not
 there: a path relative to a repo root the agent is not standing in, or a variable nobody set. Those
-two are the whole of the prohibition, and both failures below are instances of it.
+two are the whole of the prohibition.
 
-What that cost, measured over eight days of session transcripts in one marketplace (to 2026-08-26,
-one host; it counts sessions that hit the failure, not how often it happens elsewhere): **16 distinct
-sessions** failed to find a script the skill documented as `scripts/<name>.sh`. That path reads as
-repo-root-relative; the file actually lived several levels down, inside the skill. The agents ran it,
-got `No such file or directory`, and silently fell back to a worse route — one of them ran a full
-twelve-round loop on the fallback. The tool was installed and reachable the entire time. The door was
-simply unlabelled.
+A script documented as `scripts/<name>.ts` reads as repo-root-relative, while the file lives several
+levels down, inside the skill. The agent runs it, gets `No such file or directory`, and silently
+falls back to a worse route with the tool installed and reachable the whole time.
 
-**And the obvious fix is itself a trap.** A later edit replaced the bare path with
-`"$SKILL_DIR/scripts/<name>.sh"`. **`SKILL_DIR` is not set in the agent's shell** (recorded by 2026-08-26) — printing it
-returns empty — so the documented command failed exactly as before, merely rooted at `/` instead of
-at the repo. One wrong path had been swapped for another, and the swap looked like a fix.
+**And the obvious fix is itself a trap.** `"$SKILL_DIR/scripts/<name>.ts"` looks like the answer,
+but **`SKILL_DIR` is not set in the agent's shell**: it expands to nothing, so the command fails
+exactly as before, merely rooted at `/` instead of at the repo.
 
 In order of preference:
 
@@ -112,10 +105,10 @@ In order of preference:
    is not that.
 
 ⚠️ **Do not assume a plugin's `bin/` directory lands on `PATH`.** It is host-specific: one host adds
-plugin `bin/` directories automatically, and another does not — measured 2026-08-26, where a Codex
-session's `PATH` contained no plugin directories at all and a bundled plugin's own executable was
-not resolvable by name. A launcher documented that way reproduces the exact "command not found" this
-section exists to prevent, on half your hosts. If you use it, verify it **on each host** and
+plugin `bin/` directories automatically, and another does not: a Codex session's `PATH` can hold
+no plugin directories at all, so a bundled plugin's own executable is not resolvable by name. A
+launcher documented that way reproduces the exact "command not found" this section exists to
+prevent, on half your hosts. If you use it, verify it **on each host** and
 document the fallback.
 
 Whichever you choose, **replace the old form — do not leave both.** A skill carrying two ways to
@@ -148,10 +141,9 @@ assert it reads 1, remove it and assert it reads 0. An instrument that has not b
 not evidence, and a green suite built on one is not green.
 
 Beware exact counts in prose, too. A hand-grep for `it(`/`test(` under a couple of directories
-undercounted a real suite by a quarter (recorded by 2026-08-26, one repo; it does not establish a
-typical undercount), because it missed a directory and every parameterised case; the number was
-wrong the day it was written. Quote a count only if you got it from the test runner,
-and date it.
+undercounts a real suite, because it misses a directory and every parameterised case. Quote a count
+only if you got it from the test runner, and prefer not to write one into a skill at all: it is
+wrong after the next commit.
 
 ## 5. Errors are read by a model
 
@@ -168,14 +160,14 @@ cannot see your source.
 - Give the script `--help`, and keep it identical to what the skill documents.
 - **Refuse arguments you did not parse.** Exit 2 with a one-line reason on an unknown flag, a flag
   missing its value, or the wrong number of positionals. A script that takes `argv[0]` as its input
-  turns `--count 5 foo` into a search for `--count`, and the result looks like a real answer
-  (measured 2026-11-14). Under `bun run` (same date), a leading `--` right after the script name never reaches
+  turns `--count 5 foo` into a search for `--count`, and the result looks like a real answer.
+  Under `bun run`, a leading `--` right after the script name never reaches
   it, so do not offer `--` as the way to pass a value that starts with `--`: give that value a flag
   of its own.
 - **Check a URL argument by parsing it and matching the host exactly**, never with a regex over the
-  raw string. An unanchored `x\.com/<handle>/status/<id>` pattern accepted `fox.com/a/status/1` as
-  an X post (measured 2026-11-14). When several scripts in one skill take the same kind of URL, give
+  raw string. An unanchored `x\.com/<handle>/status/<id>` pattern accepts `fox.com/a/status/1` as
+  an X post. When several scripts in one skill take the same kind of URL, give
   them the same host list, so one cannot accept what another refuses. Then hand the downstream tool
   a canonical URL you built from the parsed parts (an id, a path), never the raw string: the tool's
   own parser can read a backslash or `@` differently from yours, and the check then guarded a
-  different URL (flagged by a security review of `watch-video`, 2026-11-14).
+  different URL.

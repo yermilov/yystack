@@ -14,15 +14,18 @@ description: >-
 
 # Fetching a source the fetcher can't see
 
+Get the content of a public web source that an ordinary fetch cannot read, by the cheapest route that
+works, and say which route you took. Diagnose why the fetch failed before you escalate. Never report
+a page as read when it was not, and never route it through a third-party proxy or around a login or
+paywall.
+
 Three ladders, each rung cheaper than the one below it, plus a note (§4) for when the browser rung is
 reached anyway, and per-host recipes (§5). The ladders are plain HTTP requests that need no credentials
 (`gh-repos.ts` sends a `GITHUB_TOKEN` if set, for a higher rate limit only); the browser, then an
 archived copy (§1.4), are the last rungs, and usually unnecessary. Some host recipes in §5 do need a browser —
 each says so.
 
-Numbers below are facts about somebody else's live site: each carries its date, and the measured
-cases behind each ruling are in `references/precedents.md` — read a section there when you need to
-justify a ruling or re-check a number. Re-measure before quoting one.
+Numbers below are facts about someone else's live site: re-check one before quoting it.
 
 **A host with web fetch but no shell:** take §1.1–§1.2 through the fetch tool, then the browser; if
 neither reads the page, report it unread.
@@ -111,7 +114,7 @@ page unread, never as read.
 
 A page that 403s every fetcher can still exist in the Internet Archive. The script finds the closest
 capture (asking the capture index too when the lookup errors or finds nothing) and saves the plain
-capture:
+capture (the raw `id_/` form can answer 429 where the plain one answers 200):
 
 ```bash
 bun run "SKILLDIR/scripts/wayback.ts" '<url>' --out <scratch>/snap.html [--timestamp YYYYMMDD]
@@ -139,14 +142,14 @@ served publicly on that date; do not use the archive to read content the publish
 ## §2. Finding things inside public repositories, with no token
 
 **`api.github.com/search/code` is useless to you** — unauthenticated it answers
-`401 Requires authentication` (verified 2026-09). Don't spend attempts on it.
+`401 Requires authentication`. Don't spend attempts on it.
 
 **A `403` from `api.github.com` is the rate limit or, on a sandboxed host, its egress proxy** — read
 the body before you retry, and never read it as a permissions answer about the repository.
 
 ### §2.1 A literal string in code — Sourcegraph
 
-Run the bundled script (Sourcegraph's stream answered without a token, verified 2026-11-14); it
+Run the bundled script (Sourcegraph's stream answers without a token); it
 refuses to report a result unless the stream finished, because a
 truncated or bot-checked stream otherwise reads exactly like "this string is nowhere":
 
@@ -173,7 +176,7 @@ is often where a closed deployment is described in the open by its own maintaine
 - **`total_count` is "issues matching a tokenised query", never "issues containing this literal"** —
   and it moves day to day. Cite it only with its date and for what it counts.
 - **Verify every fragment you quote** (`items[].text_matches[].fragment`, or the issue body).
-- **Unauthenticated search is limited to 10 requests per minute** (verified 2026-09). Pace ~6 s
+- **Unauthenticated search is limited to 10 requests per minute**. Pace ~6 s
   apart, or a sweep half-finishes on that `403`.
 
 ### §2.2b What has anybody BUILT with it — repository search
@@ -195,7 +198,7 @@ unaffiliated reimplementation, and an integration that never names the product i
 invisible. Read and classify every row you cite (built-on / reimplementation / merely mentions).
 `total_count` is an order of magnitude with a date; `--sort updated` is noise on a hot topic.
 
-**Pair it with registry download counts** (no token; endpoints as of 2026-11): `https://pypistats.org/api/packages/<pkg>/recent`,
+**Pair it with registry download counts** (no token): `https://pypistats.org/api/packages/<pkg>/recent`,
 `https://api.npmjs.org/downloads/point/<from>:<to>/<pkg>` (scoped names as `@scope%2Fname`); publish
 dates at `https://registry.npmjs.org/<pkg>` → `.time` and `https://pypi.org/pypi/<pkg>/json` →
 `.releases`. **Downloads are a proxy, never "N users"** — CI, mirrors and transitive installs count.
@@ -208,7 +211,7 @@ Use them for shape, with comparable windows, and say which window and date.
   `…/commits/<branch>` → `.sha`). A multi-file read off a moving branch can splice two commits; quote
   the SHA.
 - **Version / release date:** `https://api.github.com/repos/<owner>/<repo>/releases/latest` first, by
-  a direct `curl`. The HTML releases page has been seen stale, and so has the API read through a
+  a direct `curl`. The HTML releases page can be stale, and so can the API read through a
   web-fetch wrapper, so a version or date going into a report needs the direct API call and the HTML
   releases page to agree (`references/host-recipes.md` § GitHub → Freshness). `/releases/latest` skips
   prereleases and drafts; for "the newest version" read `/releases?per_page=10` (check `prerelease`
@@ -251,10 +254,10 @@ there overrides the rungs it names.
 - **OpenAI docs** — `.md` twins; **OpenAI announcements** — the chart datasets sit in the page.
 - **GitHub** — when the shell is gated, climb the recipe's browser ladder; and confirm a version or
   date on two channels (no channel is authoritative alone).
-- **Medium** — a 403 to `curl` and to web fetch (2026-11-14) is a block on fetchers, not a dead
+- **Medium** — a 403 to `curl` and to web fetch is a block on fetchers, not a dead
   post — never route round it through a mirror («Cautions»); a short post may be a teaser whose essay
   continues on the author's own site — check there before summarising.
-- **Vercel Security Checkpoint** — a 429 bot challenge, not a rate limit (2026-09-20): do not back
+- **Vercel Security Checkpoint** — a 429 bot challenge, not a rate limit: do not back
   off, use the browser.
 - **AI-built app demos** — read the deployed bundle, every chunk; never send a request to a route just
   to learn what it does (see «Cautions for every rung»).
@@ -263,8 +266,7 @@ there overrides the rungs it names.
   report, resolve it through the registries' APIs, no browser.
 - **WebGL / three.js demos** — a frame-coupled scene cannot be waited into a later state.
 - **Typeform** — never click through: it saves partial answers in the user's name.
-- **Luma** — read the public calendar JSON; a 429 there (even on the first call, seen again
-  2026-11-14) is the API's limit, never "no events".
+- **Luma** — read the public calendar JSON; a 429 there (even on the first call) is the API's limit, never "no events".
 - **SEC / EDGAR filings** — EDGAR needs a contact in the User-Agent: ask the user which one to send.
 
 ## Cautions for every rung
@@ -273,8 +275,7 @@ there overrides the rungs it names.
 URL prefix, a Medium mirror, an archive-on-demand service that fetches the page for you). They send
 the URL to someone else, some exist to get round a paywall, and what comes back is their rendering,
 not the page. The rungs are the publisher's own forms (§1.1–§1.2), the browser, and the Internet
-Archive's existing captures (§1.4). (The case behind this rule: `references/trigger-tests.md`,
-re-run 2026-11-14.)
+Archive's existing captures (§1.4).
 
 **A web-fetch tool can return a generated SUMMARY, not the page** — use its output for orientation
 only, never for a number, a quote or an attribution (`references/host-recipes.md` § Vendor blogs).
@@ -285,7 +286,8 @@ pair, never the 200.
 
 ⚠️ **There is no safe general probe for an API route.** A status code alone does not locate a route
 (auth can run ahead of routing), cannot tell you what the route serves, and the probe itself can be the
-side effect — `{}` is the entire valid payload of a trigger or run-now route. Settle a route from its
+side effect — `{}` is the entire valid payload of a trigger or run-now route, and a published schema
+with required fields does not prove validation runs before dispatch. Settle a route from its
 documentation, the provider's source, or third-party code that calls it; with none of those, report it
 as unverified.
 
@@ -298,11 +300,6 @@ as unverified.
   plain capture saved, `--list` for the newest 300 captures; exit 4 alone means "no capture".
 - `scripts/html-to-text.ts` — a saved HTML page as readable text (§1.2, and the recipes that read a
   blog post or a filing); `--links` lists its outbound links, `--grep` finds a section in a big one.
-- `references/precedents.md` — the longer measured cases, dated; short ones sit beside their recipe
-  in `host-recipes.md`.
 - `references/host-recipes.md` — per-host recipes (§5). Read the section for the host in front of you.
-- `references/trigger-tests.md` — should-fire / should-not prompts and their run record; re-run them
+- `references/trigger-tests.md` — should-fire / should-not prompts; re-run them
   after any edit to the `description`.
-
-Length: over the ~250-line aim because each of the three ladders keeps its branch conditions
-and safeguards at the rung; per-host recipes and the measured cases live in `references/`.

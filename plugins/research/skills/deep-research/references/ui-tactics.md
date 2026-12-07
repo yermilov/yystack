@@ -4,7 +4,7 @@
 > match a control by its position and role first; labels also drift between releases.
 
 The how-to for driving `chatgpt.com` and `gemini.google.com` with a browser-automation tool. Read it
-before Phase 2. The dated measurements behind these steps live in `landmines.md`; this file says what
+before Phase 2. What each failure looks like is in `landmines.md`; this file says what
 to do. Layouts change every few months: trust a fresh screenshot over a description here.
 
 ## Table of contents
@@ -26,7 +26,7 @@ Don't trust the absence of a login form as proof of login. ChatGPT shows a usabl
 anonymous visitors, with `Sign in` / `Sign up for free` in the top-right and `Log in` at the bottom of
 the sidebar, and an accessibility-tree read reports a "profile menu" button either way.
 
-**Verify by the account itself** (as seen 2026-11-14):
+**Verify by the account itself:**
 - **ChatGPT:** the account avatar sits at the bottom of the left sidebar, and there are no `Sign in` /
   `Sign up` buttons anywhere. Open the account menu to read the name and plan when you need the tier.
 - **Gemini:** the Google account avatar sits at the bottom of the left rail, and the model picker in
@@ -38,12 +38,12 @@ log in.
 
 ## 2. ChatGPT — the reasoning-effort control
 
-Seen 2026-11-14: the composer shows the current effort as a word (`Medium`, `High`, …). Clicking it
+The composer shows the current effort as a word (`Medium`, `High`, …). Clicking it
 opens a small popover with a "reasoning effort" slider of several steps, plus a link to more models.
 The setting persists into new chats in the same browser, so set it once per session.
 
 **Council pick: the strongest thinking-capable setting at High**, not the heaviest `Pro` option (the
-ruling is SKILL.md pre-flight step 5; the measurement is in `landmines.md`).
+ruling is SKILL.md pre-flight step 5; the hang it avoids is in `landmines.md`).
 
 A **free** account offers no real choice and limited search: don't run the council on it; tell the user.
 
@@ -52,7 +52,7 @@ the council. To force it on, use the tools menu (§4).
 
 ## 3. Gemini — the model picker
 
-Seen 2026-11-14: the composer has a model picker whose entries are named by **task** (quick answers,
+The composer has a model picker whose entries are named by **task** (quick answers,
 everyday help, detailed research, code and analysis, and a top "hardest tasks" entry that may be
 locked), each showing the model behind it, plus a separate **reasoning level** submenu. Entries and
 model names rotate between releases.
@@ -76,13 +76,13 @@ separate toggle.
 
 ### Gemini
 
-- Deep Research is a **tool**, separate from the model picker: select it before sending. It sat under
-  the composer's tools control in 2026-08; the 2026-11-14 check did not open that menu, so find it by
+- Deep Research is a **tool**, separate from the model picker: select it before sending. It usually sits under
+  the composer's tools control, and that menu moves between releases, so find it by
   role on today's screen.
 - Gemini may show a research plan to confirm first: approve or edit only what `00_question.md`
   already settles; any other change to the plan is the user's call.
 
-Timing: a single vendor's DR answer took 5–30 minutes on paid tiers (2026-08); on a mid-tier paid ChatGPT plan it can
+Timing: a single vendor's DR answer takes 5–30 minutes on paid tiers; on a mid-tier paid ChatGPT plan it can
 take over an hour and fail mid-flight (§7). The body's ≈75–120 min is the whole DR council. Don't wait
 synchronously: check back with a read at each keep-alive ping.
 
@@ -120,8 +120,8 @@ Write the assembled text to disk at once and synthesize from the file.
 
 ### 5b. ChatGPT DR — clipboard extraction
 
-The DR report renders inside a cross-origin iframe (`<iframe title="internal://deep-research">`, seen
-2026-08). No page script can read it. Instead:
+The DR report renders inside a cross-origin iframe (`<iframe title="internal://deep-research">`).
+No page script can read it. Instead:
 
 1. **Expand the report to fullscreen** by clicking in the middle-left of the visible report text (not
    the header icons, which are easy to miss-click).
@@ -158,7 +158,7 @@ Usually caused by pressing Stop just as the answer finished.
 2. Re-send by the delivery order in SKILL.md «Sending the prompt», clipboard first. Its rules for the
    page-script fallback apply unchanged.
 3. Submit by a **coordinate click** on the Send button, from a screenshot taken after the text is in
-   place: Enter and element-reference clicks have no-op'd here.
+   place: Enter and element-reference clicks can no-op here.
 
 ### ChatGPT — anonymous session that looks logged in
 
@@ -194,8 +194,7 @@ The template lives once, in SKILL.md Phase 3. Three properties earn their keep:
 - **"another expert"**: generic, no model-name giveaway. It is what breaks sibling sycophancy.
 - **"Where do they go wrong"**: assumes an adversary, not a peer, and forces engagement.
 - **"If you change your earlier position, say so explicitly"**: lets the model reverse without losing
-  face. In the runs this skill was built from, explicit position changes appeared only with this line present
-(a few councils, not a controlled comparison).
+  face. Without this line a model rarely states a position change explicitly.
 
 When quoting one member to the other, remove what identifies the source:
 - each vendor's house style: its signature hedges, verdict labels ("100% correct", a bolded

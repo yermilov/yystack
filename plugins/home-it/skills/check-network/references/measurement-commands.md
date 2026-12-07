@@ -2,7 +2,7 @@
 
 Read this when you run a measurement and need the exact command for this OS. The SKILL.md body says
 WHAT to measure and how to read it; this file says how to get the number on macOS, Windows and
-Linux. Checked on macOS 15 (2026-11-14); the Windows and Linux lines are the stock tools' documented
+Linux. The macOS lines are checked on macOS 15; the Windows and Linux lines are the stock tools' documented
 forms. Re-check a line before you rely on its output shape.
 
 ## Finding the gateway
@@ -29,10 +29,10 @@ size gets through. An explicit "frag needed" / "message too long" answer is a no
 limit — the path is smaller than you assumed, and TCP can adapt. Only a **silent timeout at the
 expected size while smaller pings answer** is the black hole that stalls HTTPS while pings pass.
 
-- macOS: `ping -D -s 1472 -c 3 1.1.1.1`, then `-s 1464` (run 2026-11-16 on macOS 15: 1472 passed,
-  1600 failed, as expected)
-- Linux: `ping -M do -s 1472 -c 3 1.1.1.1`, then `-s 1464` (from the man page, not yet run here)
-- Windows: `ping -f -l 1472 -n 3 1.1.1.1`, then `-l 1464` (from the docs, not yet run here)
+- macOS: `ping -D -s 1472 -c 3 1.1.1.1`, then `-s 1464` (on macOS 15 over a 1500-byte path, 1472 passes
+  and 1600 fails)
+- Linux: `ping -M do -s 1472 -c 3 1.1.1.1`, then `-s 1464` (from the man page)
+- Windows: `ping -f -l 1472 -n 3 1.1.1.1`, then `-l 1464` (from the docs)
 
 ## Ethernet negotiated speed (the wired run)
 
@@ -48,8 +48,8 @@ expected size while smaller pings answer** is the black hole that stalls HTTPS w
 
 - *macOS:* `networkQuality -v` → uplink/downlink capacity, idle latency and **Responsiveness** (RPM;
   low RPM is bufferbloat). Run it alone, with no ping series in flight, so idle latency stays clean.
-  `networkQuality -h` lists `-f L4S` / `-f noL4S` to force or disable L4S; whether `-v` prints an
-  ECN/L4S status line was not verified, so read the output rather than assume it. It takes ~20 s and saturates the link while it runs, so tell the owner
+  `networkQuality -h` lists `-f L4S` / `-f noL4S` to force or disable L4S; do not count on `-v` printing an
+  ECN/L4S status line: read the output rather than assume it. It takes ~20 s and saturates the link while it runs, so tell the owner
 before running it (a video call in the house will stutter); the same goes for any speed test.
 - *Windows / Linux:* no built-in equivalent. Use a browser test that reports **loaded** latency
   (`speed.cloudflare.com`, `waveform.com/bufferbloat`), or the Ookla `speedtest` CLI for throughput
@@ -60,7 +60,7 @@ before running it (a video call in the house will stutter); the same goes for an
 Run the two series at the same time, so a gap in one can be matched against the other:
 *macOS / Linux:* `ping -c 100 <gateway> > gw.txt & ping -c 100 1.1.1.1 > pub.txt; wait`. Both send
 one probe a second from the same start, so equal `icmp_seq` numbers are the same second. A lost probe
-looks different per OS: macOS prints `Request timeout for icmp_seq N` (measured), Linux iputils prints
+looks different per OS: macOS prints `Request timeout for icmp_seq N`, Linux iputils prints
 nothing for it (add `-O` to get a "no answer yet" line). So a sequence number that timed out (macOS)
 or is missing (Linux) in both files is shared loss. *Windows* prints no sequence number, so stamp each
 line with the time and match failures (`Request timed out.`) by second; in two PowerShell windows

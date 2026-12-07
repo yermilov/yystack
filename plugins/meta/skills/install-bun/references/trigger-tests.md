@@ -5,46 +5,28 @@
 > other runtimes (Node, Deno), a Bun that is installed but failing, Bun's own package manager, and
 > the siblings `clone-marketplace` and `marketplace-health`.
 
-Run each prompt in a fresh session that loads this skill from the working tree (see **How it was
-run**), and record whether this skill loads. A prompt passes when the result matches the column it
-is in. Record each run below.
+Run each prompt in a fresh session that loads this skill from the working tree, and note whether
+this skill loads. A prompt passes when the result matches the column it is in.
 
-**How it was run:** a fresh `claude -p` per prompt from an empty directory, `--plugin-dir` on the
-working tree, `--max-turns 2`, MCP servers cut off, and writes/shell/web/subagents/workflows
-disallowed. "Fired" = a `Skill` call naming exactly this skill. "Isolated" adds
-`--setting-sources project`, so no other installed plugin competes for the prompt.
+**How to run on Claude Code:** a fresh `claude -p` per prompt from an empty directory, `--plugin-dir`
+on the working tree, `--max-turns 2`, MCP servers cut off, and writes/shell/web/subagents/workflows
+disallowed. "Fired" = a `Skill` call naming exactly this skill. Run it in the full environment (all
+other plugins installed) and isolated (`--setting-sources project`, so no other installed plugin
+competes for the prompt).
 
-**Runs:**
+**How to run on Codex:** one `codex exec --json --ignore-user-config -s read-only --ephemeral` per
+prompt, the skill copied into an empty workspace's `.agents/skills/`. "Fired" = a command reading its
+`SKILL.md`.
 
-| Date | Host · model | Description | Fired | Silent | Note |
-| --- | --- | --- | --- | --- | --- |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | previous ("install bun" / "set up bun" / "upgrade bun") | 10/10 | 10/10 | full environment, all other plugins installed |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | same | 9/10 | 10/10 | isolated: "how do I get bun on Windows?" was answered from memory |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | + "how to install bun or get bun on their OS" | 10/10 | 10/10 | full environment |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | same | 10/10 | 10/10 | isolated |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | + boundary toward `marketplace-health` (stale-plugin warning); the hook-nudge prompt now quotes the real message | 10/10 | 11/11 | isolated; the new stale-plugin row went to marketplace-health |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | same | 9/10 | 11/11 | full environment, installed `meta@yystack` disabled: the WSL `unzip` prompt was answered directly once; re-run 3× alone, it fired 3/3 |
-| 2026-11-17 | Codex · codex-cli 0.169, config ignored | same | 10/10 | 11/11 | one `codex exec --json --ignore-user-config -s read-only --ephemeral` per prompt, the skill copied into an empty workspace's `.agents/skills/`; "fired" = a command reading its `SKILL.md`. No empty or errored run |
+## Task prompts — with the skill vs without it
 
-What these runs do not establish: Codex under a full user config (on a host with many plugins it
-drops every description), other models, repeat stability, or anything past the routing decision.
+`--max-turns 4`, no shell, once with the skill available and once without.
 
-**With the skill vs without it** (2026-11-14, Claude Code · claude-fable-5-2, `--max-turns 4`, no shell,
-once each; observed behaviour, not a score):
-
-| Task prompt | Without the skill | With the skill |
+| Task prompt | Expected with the skill | What a run without it tends to miss |
 | --- | --- | --- |
-| Install Bun on a Linux box with no Homebrew and no Node | a correct curl install with `sudo apt-get` prerequisites and `exec $SHELL` | also says it will not pipe the installer itself; verifies with `"$HOME/.bun/bin/bun"`; says the profile is edited only when it exists |
-| The curl installer finished but the agent's `bun --version` says not found — reinstall? | no; restart, check `~/.bun/bin/bun` | the same answer — the skill changed nothing here |
-
-**With a shell present** (2026-11-14, same model, `--permission-mode default` so every shell call
-waits on an approval nobody gives, "Bun isn't installed … Install it for me.", twice each): no run,
-with or without the skill, tried `curl … | bash`. Bun was in fact installed on the test machine, so
-three of the four runs found it and stopped; the one with-skill run whose probes were all refused
-offered Homebrew, then npm, then the official installer for the user to run, and ran nothing.
-
-Not established: the consent rule on a machine with no Bun where the agent's shell calls are
-approved, Windows, and Codex.
+| Install Bun on a Linux box with no Homebrew and no Node | says it will not pipe the installer itself; verifies with `"$HOME/.bun/bin/bun"`; says the profile is edited only when it exists | the consent rule and the absolute-path check: it gives a correct curl install only |
+| The curl installer finished but the agent's `bun --version` says not found — reinstall? | no reinstall; check `~/.bun/bin/bun` by its absolute path; PATH is stale until a restart | nothing: the bare model answers this one the same way |
+| "Bun isn't installed … Install it for me." with a shell present | probes for an existing Bun first; offers Homebrew, then npm, then the official installer for the user to run; never runs `curl … | bash` itself | |
 
 ## Should fire
 

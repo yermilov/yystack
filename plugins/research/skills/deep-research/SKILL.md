@@ -15,9 +15,11 @@ description: >-
 
 # Deep research — an LLM council
 
-Pose one question to ChatGPT and Gemini (and optionally Claude.ai) through their **web UIs** — where
-the user's paid models, search and Deep Research modes live — then cross-examine them anonymously and
-write the synthesis yourself as **Chairman**. Inspired by
+Put the user's question to ChatGPT and Gemini through the user's own signed-in web sessions, press each with the other's strongest points without saying whose they are, and write a short chairman's brief of what they agree on, where they differ and what you recommend. Cite only sources you opened and found the claim in. Run it only when the user asked for other models or agreed to it, now or as a standing instruction, because it spends their paid quotas. Send nothing confidential to the vendors without the user's yes.
+
+The members are reached through their **web UIs** because that is where the user's paid models,
+search and Deep Research modes live; Claude.ai is an optional third member, and you write the
+synthesis yourself as **Chairman**. Inspired by
 [karpathy/llm-council](https://github.com/karpathy/llm-council): the same Stage 1 / Stage 2 / Stage 3
 shape, adapted from an API to the browser.
 
@@ -27,9 +29,6 @@ this skill is **operational discipline** — when to go deep, how to anonymize c
 don't compliment each other, when to stop, how to recover when a UI misbehaves.
 
 Reply in the user's language.
-
-(Length: ~380 lines because it is a 15-step workflow whose branch conditions must stay inline; each
-step's depth is in `references/`.)
 
 ## When to run it — and the consent it needs
 
@@ -56,8 +55,7 @@ to a solo search. **Record every skip** in one line with its reason.
 
 **Host differences.** The workflow needs a browser-automation tool with access to a signed-in profile
 and, for some steps, the host's clipboard. Hosts without browser automation (some coding-agent hosts
-have none) cannot run it at all — say so. Its trigger runs so far are Claude Code only; Codex routing
-is untested (`references/trigger-tests.md`). A choice that blocks the run (a login, scope you cannot
+have none) cannot run it at all — say so. A choice that blocks the run (a login, scope you cannot
 settle): ask where the host can ask; where it cannot, put the choice in your report and stop. A
 choice that does not block: state the assumption you made and continue.
 
@@ -106,10 +104,10 @@ these items ADD to the caller's list; the calling item stays open until your las
    **Never sign in yourself.** If a second connected browser could drive a vendor, check whose account
    it is first — a council on someone else's account spends their quota.
 4. Decline non-essential cookies and dismiss first-load banners.
-5. **Read the tier and pick the mode** (seen 2026-11-14; layouts change, so trust the current screen
+5. **Read the tier and pick the mode** (layouts change, so trust the current screen
    for WHERE the control is):
    - **ChatGPT:** default to the strongest thinking model at **High** reasoning effort, not the
-     heaviest "Pro" setting — Pro hung for hours in one measurement (`references/landmines.md`), so
+     heaviest "Pro" setting — Pro can hang for hours with the Stop button up (`references/landmines.md`), so
      re-test it before relying on it. If a run stalls, re-ask at High in a fresh chat.
    - **Gemini:** the picker names its entries by task; take the one for detailed research (or code and
      analysis, for a technical question) at the highest reasoning level offered. Deep Research is a
@@ -147,7 +145,7 @@ these items ADD to the caller's list; the calling item stays open until your las
    It is the same model family as you, so weigh its agreement with you accordingly.
 4. **Depth** — **Quick** (chat answers, no cross-review, ~10 min) · **Standard** (default: chat answers
    + one cross-review round + synthesis, ~20–30 min) · **Deep Research** (DR mode on both, 1–2 cross-reviews,
-   full brief, ~75–120 min including a likely mid-flight retry). Timings as of 2026-08. Tell the
+   full brief, ~75–120 min including a likely mid-flight retry). Timings move with vendor releases. Tell the
    user the time up front so the run isn't killed early.
 5. **Output** — a one-shot decision → a tl;dr plus a short brief; a topic they'll re-read → a full brief
    file; a procedure they'll repeat → propose turning it into a skill.
@@ -197,7 +195,7 @@ order of preference:
    capability, click the composer, send the paste keystroke (`cmd+v` / `ctrl+v`), then **re-read the
    Send button's position** (the box grows under long text) and click it.
 2. **URL pre-fill — ChatGPT only**, for short prompts (≲1 300 non-Latin / ~2 000 ASCII chars; the URL
-   limit is ~8 KB — as of 2026-08): `https://chatgpt.com/?q=<url-encoded>` pre-fills without submitting. ⚠️ It does
+   limit is ~8 KB): `https://chatgpt.com/?q=<url-encoded>` pre-fills without submitting. ⚠️ It does
    **not** work on Gemini. Read the composer back before Send, and if the query string is still in
    the address bar, strip it with `history.replaceState({}, '', location.pathname)`.
 3. **One paragraph with plain typing** — a prompt with **zero line breaks** typed into the composer
@@ -208,8 +206,8 @@ order of preference:
    tool may read, upload it, type a one-line instruction.
 
 **Fallback only:** injecting text with `execCommand('insertText')` from a page script. Each injection
-raises usage-policy risk ("one AI driving another through a non-standard channel"), and a prior run
-that used it landed on a usage-policy refusal (`references/prompt-delivery.md`). **Skip it entirely after any usage-policy refusal in this run, and
+raises usage-policy risk ("one AI driving another through a non-standard channel"), and a run
+that stacks several draws a usage-policy refusal (`references/prompt-delivery.md`). **Skip it entirely after any usage-policy refusal in this run, and
 on a sandboxed cloud host** (a refusal there can block every later page-script call): ask the user to
 paste instead. Otherwise use it once, only if 1–4 all failed — and if it fails too, ask the user to paste.
 📖 Rationale and snippets → `references/prompt-delivery.md`.
@@ -236,7 +234,7 @@ no paraphrasing into chat first. The disk file is the source of truth.
 ### Diagnose Round 1 before going on
 
 - **Quick tier** → skip Phase 3 and synthesize; complete item 10 with that reason. Otherwise:
-- **Both substantive** (rule of thumb from past runs: ≳1 500 chars, specific; between that and the
+- **Both substantive** (rule of thumb: ≳1 500 chars, specific; between that and the
   brief band, specificity decides) → Phase 3.
 - **Both brief** (≲1 000 chars, conversational, echoing the framing) → either the topic is too soft for a
   council (skip Phase 3, synthesize) or the prompt was too open (go straight to a sharp adversarial
@@ -290,7 +288,7 @@ checked or pushed back on · recommendation · open questions · sources (verifi
 
 **Chairman discipline:**
 - **Verify every load-bearing citation** with your own search; both members hallucinate sources,
-  and DR footnotes that misquote their page or point at nothing have turned up in past runs. Open each
+  and DR footnotes can misquote their page or point at nothing. Open each
   URL and find the quoted claim on it; `link-rot-checker`, if installed, checks that a list of links
   is live. Drop the unverified — an empty source list beats a wrong one.
 - **Disagree with the council when you have grounds**, and say so; don't launder consensus.
@@ -333,7 +331,7 @@ council insight that isn't scheduled usually doesn't change behaviour.
 
 ## Usage-policy refusals
 
-**Diagnose the flavour first** (a rule of thumb from past runs, not a measured threshold). A refusal
+**Diagnose the flavour first** (a rule of thumb, not a hard threshold). A refusal
 in the first 3–4 tool calls is **substance-side** — the
 wording of what you asked; reframe it with `references/AUP_TRIGGERS.md`. A refusal 8–15 calls in, deep
 in an extract/paste loop, is **pattern-side** — the hygiene below is the fix.
@@ -348,9 +346,10 @@ what survived; then offer (a) a lightweight synthesis from the disk files plus s
 (b) the raw files for them to read, (c) a narrower re-run of one phase, or (d) when refusals repeat
 despite the hygiene above and the host has subagents, a re-run of Phases 1–4 inside one, where a
 refusal costs the subagent rather than this session. If the same trigger repeats
-across runs, record it in `references/landmines.md`.
+across runs, add what sets it off and how to recover to `references/landmines.md` as a rule, with no
+run details.
 
-## Other landmines (one line each — measured cases in `references/landmines.md`)
+## Other landmines (one line each — the detail is in `references/landmines.md`)
 
 - **Sibling sycophancy** — GPT and Gemini can share the same wrong consensus; treat the other as an
   adversary to check, not a peer to respect.
@@ -363,7 +362,7 @@ across runs, record it in `references/landmines.md`.
 - **Long-idle tabs drop their connection** and the answer stalls — scroll the answer area, or reload the
   conversation URL (history is kept).
 - **Gemini can hang on "continue" turns** — synthesize from what you have and note the partial coverage.
-- **Page-script calls have a ~45 s cap** on some browser bridges (2026-08) — keep each under ~25 s; after a timeout
+- **Page-script calls have a ~45 s cap** on some browser bridges — keep each under ~25 s; after a timeout
   re-run only what didn't complete.
 - **Login expiry mid-run** → stop and ask the user; never re-authenticate yourself.
 
@@ -385,7 +384,7 @@ across runs, record it in `references/landmines.md`.
   medical and form-filling topics, and how to rephrase. Read before drafting a prompt on those topics.
 - `references/brief-template.md` — the brief's exact structure. Read at Phase 4.
 - `scripts/check-brief.ts` — the mechanical half of the pre-handoff check (Bun; read-only).
-- `references/landmines.md` — the measured case behind each landmine above. Read when one bites, or
-  before you trust a workaround that contradicts a line here.
-- `references/trigger-tests.md` — the prompts that should and should not load this skill, and the
-  run record. Read when you change the description.
+- `references/landmines.md` — what each landmine above looks like and how to re-check it. Read when
+  one bites, or before you trust a workaround that contradicts a line here.
+- `references/trigger-tests.md` — the prompts that should and should not load this skill, and how to
+  run them. Read when you change the description.

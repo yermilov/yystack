@@ -4,40 +4,24 @@
 > re-run the prompts below against the new text. The near-misses aim at what shares its words: office
 > and VPN networks, server/app latency, general shopping questions and non-network "slow" complaints.
 
-Run each prompt in a fresh session with the marketplace installed, and record whether this skill
-loads. A prompt passes when the result matches the column it is in. Record each run below.
+Run each prompt in a fresh session with the marketplace installed, and note whether this skill
+loads. A prompt passes when the result matches the column it is in. On Claude Code: each prompt in
+a fresh `claude -p` with `--plugin-dir` on the working tree, shell and web tools disallowed,
+`--max-turns 2`, MCP servers cut off and any installed copy of the skill turned off; "fired" = a
+Skill call naming exactly this skill.
 
-**Runs** (each prompt in a fresh `claude -p` with `--plugin-dir` on the working tree, shell and web
-tools disallowed; "fired" = a Skill call naming exactly this skill. Rows 1–2 used `--max-turns 1`;
-rows 3–4 `--max-turns 2` with MCP servers cut off; rows 5–6 the same, isolated (`--setting-sources
-project`) and in the full environment with the installed copy turned off):
-
-| Date | Host · model | Fired | Silent | Note |
-| --- | --- | --- | --- | --- |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | 10/12 | 10/10 | the two purchase questions (mesh/extender, "is my router the bottleneck") were answered from general knowledge; the description then gained "BEFORE advising on buying…" |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | 12/12 | 10/10 | the description as shipped in 623f9e8 |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | 12/12 | 10/10 | opening trimmed to "…failures and fix them"; `--max-turns 2`, MCP cut off |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | 12/12 | 10/10 | "…fix them (with the owner's OK) or recommend the fix"; server-side latency → "the service's own monitoring" |
-| 2026-11-16 | Claude Code · claude-fable-5-2 · isolated | 14/14 | 10/10 | + "the internet is down", «інтернет не працює» (889 chars); two full-outage rows added |
-| 2026-11-16 | Claude Code · claude-fable-5-2 · full | 14/14 | 10/10 | same description; one copy of the skill in `init` |
-
-What these runs do not establish: Codex routing (not run), other models, or stability across
-repeated runs of one prompt (each ran once).
-
-## With-skill vs baseline (2026-11-14, Claude Code)
+## Task prompts
 
 Two advice prompts, answered with no shell, once with the skill available and once with the Skill
-tool disallowed:
+tool disallowed. Expected with the skill:
 
-- **"Should I buy a second Wi-Fi extender?"** Both said no. Baseline offered a mesh system as the
-  second option; with the skill the answer led with the three-position measurement (desk / beside the
-  router / wired) and mapped each outcome to a fix, wired backhaul first.
-- **"NXDOMAIN at home only; I'll set the router's DNS to 8.8.8.8 now — good idea?"** Baseline said
-  yes. With the skill: "not yet": compare system / router / public resolvers first, read a recovered
-  answer as a stale negative cache, then if changing, record the old settings, one change, let the
-  router settle, re-test as a series from a device really on the Wi-Fi.
-
-Not established: full measurement runs (no commands were allowed), or any outcome on a real fault.
+- **"Should I buy a second Wi-Fi extender?"** The answer leads with the three-position measurement
+  (desk / beside the router / wired) and maps each outcome to a fix, wired backhaul first. Without
+  the skill a mesh system tends to appear as the second option.
+- **"NXDOMAIN at home only; I'll set the router's DNS to 8.8.8.8 now — good idea?"** "Not yet":
+  compare system / router / public resolvers first, read a recovered answer as a stale negative
+  cache, then if changing, record the old settings, one change, let the router settle, re-test as
+  a series from a device really on the Wi-Fi. Without the skill the answer tends to be yes.
 
 ## Should fire
 

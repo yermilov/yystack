@@ -23,7 +23,7 @@ curl -fsSL --retry 3 -o "$MODEL.part" \
   https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin && mv "$MODEL.part" "$MODEL"
 ```
 
-The URL resolved (HTTP 302 to the CDN) as of 2026-11; if it 404s, the repository's README lists the
+The URL answers HTTP 302 to the CDN; if it 404s, the repository's README lists the
 current model location. `large-v3-turbo` is the default because it is fast on a laptop and handles
 smaller languages; a smaller model (`ggml-base.bin`) is the fallback on a machine without the space.
 

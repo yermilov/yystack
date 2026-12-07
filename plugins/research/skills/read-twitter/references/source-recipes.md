@@ -17,11 +17,8 @@ repeated here.
 
 **A tweet that quotes or screenshots a LIVE docs page (platform.claude.com/docs and the like): the
 page may have been REVISED since the screenshot — diff the live text against the picture before
-calling either one «the source».** Measured 2026-11-13 on one post screenshotting a vendor's
-model-prompting guide: the image and the tweet gave one opening sentence, «about half» vs «under a
-tenth», while the LIVE `.md` had a reworded opening, «about 75 percent», and +70–80 % output tokens
-instead of ×1.5. Nobody
-had misquoted; the doc moved.
+calling either one «the source».** A screenshot and the live `.md` can give
+different figures for the same sentence because the doc moved, not because anyone misquoted it.
 
 Both texts are reachable: `curl -A "Mozilla/5.0"` on `<docs URL>.md` is the live text, and
 `web.archive.org/cdx/search/cdx?url=<url>*&output=json` lists snapshots whose HTML you read at
@@ -40,14 +37,13 @@ both the critical reception and the founder's own answers. Find it with
 (host AND path), `title` and `created_at` match the launched page — `points` only ranks candidates,
 it is not an identity check (a shared host like `github.com`, or a domain posted several times,
 returns unrelated stories). Then `https://hn.algolia.com/api/v1/items/<objectID>` returns the whole
-comment tree in one `curl` (254 KB for 496 comments). Save to a file and query it with `jq` — never
+comment tree in one `curl` (about 250 KB for a 500-comment thread). Save to a file and query it with `jq` — never
 into the main loop: rank top-level comments by reply count for the contested ones
 (`jq -c '[.children[] | {author, id, replies: (.children | length)}] | sort_by(-.replies) | .[:10]'`),
 and filter the whole tree by `author` for every reply the founder wrote
 (`jq -r '.. | objects | select(.author? == "<founder>") | "\(.id): \(.text)"'`; the first hit is the
-story itself when the founder posted it). Both verified 2026-11-14 on a public HN thread.
+story itself when the founder posted it).
 
-Measured 2026-09-19 on one launch thread (~1.9k points): the founder's ~20 HN replies answered
-design questions that appear nowhere in the blog post or the X self-thread, while X's own replies on
-that post hit the ranked-view ceiling (Step 5) at 10 mounted `article`s and surfaced only the
-self-thread plus two congratulations.
+On a big launch the founder's HN replies answer design questions that appear nowhere in the blog post
+or the X self-thread, while X's own replies hit the ranked-view ceiling (Step 5) and surface only
+the self-thread plus a few congratulations.

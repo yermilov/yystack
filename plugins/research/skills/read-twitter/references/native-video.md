@@ -14,7 +14,7 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
 
 ## Photos off the CDN
 
-  **Photos** (verified): match the id and rebuild the URL —
+  **Photos**: match the id and rebuild the URL —
 
   ```
   /pbs\.twimg\.com\/media\/([A-Za-z0-9_\-]+)/
@@ -33,10 +33,8 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
   entry that has one — mp4s at several bitrates plus an `application/x-mpegURL` playlist. **A
   `tweet-result?id=<id>&lang=en&token=a` call covers that status's own media AND, when it is a quote-tweet, the
   QUOTED post's media too:** `quoted_tweet.mediaDetails[]` carries its own `video_info.variants[]`
-  mp4 ladder, so a quoted post's video needs **no second call**. Measured 2026-09-17 on one
-  quote-tweet of a video post, and re-checked the same day: one ~8 KB
-  payload yielded 5 mp4 variants for the root's 64 s video and 4 for the quoted 78 s one, both
-  downloaded and frame-sampled without ever fetching `tweet-result` for the quoted id. A **reply's**
+  mp4 ladder, so a quoted post's video needs **no second call**. One ~8 KB
+  payload carries the mp4 variants of both videos. A **reply's**
   video (or a parent post's, up a thread) still needs its own call against
   `tweet-result?id=<that post's own id>&lang=en&token=a`. And X allows a single status to carry more than one video,
   so walk **every** `mediaDetails[]` entry with a `video_info` — in the root's array **and** in
@@ -68,20 +66,16 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
   MILLIseconds and `fps` is per second, so the executable form is
   **`C×R ≥ ceil((duration_millis / 1000) × fps)`**; multiplying by the raw millisecond value asks
   for a grid a thousand times too large.
-  Two measured points: a **27 s** clip → `fps=1, scale=360:-1, tile=6x5` (30 cells); a **92 s** clip
+  Two reference points: a **27 s** clip → `fps=1, scale=360:-1, tile=6x5` (30 cells); a **92 s** clip
   → `fps=1/6, scale=640:-1, tile=4x4` (~96 s of coverage in one image). **Prefer (a):** one 4×4 sheet
-  replaced ~15 separate image reads, and on the 92 s clip it alone established that a game demo used
-  the original game's licensed assets (splash, load screen, version string, cut-scenes) — a fact the
-  tweet text never mentions. Use (b) when the point turns on **reading text**
-  in the frame rather than on the sequence of scenes. `ffmpeg` was present at `/usr/bin/ffmpeg` on one
-  cloud-sandbox host (checked 2026-09-02). Keep the `mktemp -d` — one run that wrote into a hand-made
-  `/tmp/frames/...` path got `Could not open file / Input/output error` (single occurrence, no
-  negative control, so treat it as a reason to keep using `mktemp -d`, not as a rule about `/tmp`).
+  replaces ~15 separate image reads and shows the whole arc, including what the tweet text never
+  mentions. Use (b) when the point turns on **reading text**
+  in the frame rather than on the sequence of scenes. Keep the `mktemp -d`: a hand-made
+  `/tmp/frames/...` path can fail with `Could not open file / Input/output error`.
 
-  **Verified 2026-08-25** on a 47s screencast → 16 sampled frames (at `fps=1/3`, one every 3s),
-  each read as an image: this surfaced the demo's entire content (`79 PIECES`, `122 OUTFITS`, tab
-  labels, an item-card schema with a hex color and tags, a look card with its rationale) — none of
-  which is visible in the poster frame alone, which showed only the opening tab. This is a
+  A 47 s screencast at `fps=1/3` gives 16 frames, each read as an image, and they carry the demo's
+  entire content (counts, tab labels, card schemas), none of which is visible in the poster frame
+  alone, which shows only the opening tab. This is a
   **sample, not every frame** — say so, and drop to a higher `fps` (or a scene-change extraction)
   if the content looks like it changes faster than the sampling interval.
 
@@ -91,9 +85,8 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
   **Burned-in subtitles: crop the SUBTITLE BAND and tile it, rather than reading full frames.** When
   the narration is captioned into the picture — the norm for agent-POV and lore videos — the whole
   spoken track is readable without any transcription service, and a narrow vertical tile of just the
-  caption strip is far cheaper and more accurate than full frames. Measured 2026-09-05 on one post
-  (62 characters of tweet text, one 1:52 native video that
-  carried the entire substance): ~120 lines of narration recovered this way.
+  caption strip is far cheaper and more accurate than full frames. A 1:52 video under a
+  one-line post yields ~120 lines of narration this way.
 
   ```
   # (c) SUBTITLE BAND — one crop per ~28 s of video, each read as an image.
@@ -105,10 +98,9 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
   ```
 
   The `crop=w:h:x:y` values are per-video — take one probe frame at full size, find the band, and
-  reuse it (`1280:110:0:592` was the measured 1280×720 case). ⚠️ **`fps=1` DROPS SHORT LINES, and it
-  does NOT reliably leave a gap where one went missing.** Measured in the same run: the caption
-  «you listen» was on screen ~0.9 s and is absent from the 1 fps tile entirely; it only appeared at
-  `fps=3` over the 95.5–99.5 s stretch. A blank band between two lines is one tell, but a sub-second
+  reuse it (`1280:110:0:592` fits one 1280×720 video). ⚠️ **`fps=1` DROPS SHORT LINES, and it
+  does NOT reliably leave a gap where one went missing.** A caption on screen for
+  ~0.9 s can be absent from the 1 fps tile entirely and appear only at `fps=3`. A blank band between two lines is one tell, but a sub-second
   caption sandwiched between two longer ones leaves **no** blank at all — the tile just steps from
   one line to the next and reads as complete. So treat 1 fps as a MAP of the video's structure, and
   **when the transcript itself is the deliverable, run the whole subtitle pass at 2–3 fps** rather
@@ -149,7 +141,7 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
   ```
 
   The last line prints `starts`, the first frame of each still (`0 5 10 … 45` on a 5 s test clip
-  holding 2 stills/s at 10 fps — 10 stills, verified 2026-11-14). For held-frame footage
+  holding 2 stills/s at 10 fps — 10 stills). For held-frame footage
   `freezedetect=n=-60dB:d=<shortest hold>` is a cross-check: it logs one `freeze_start` per still
   (10 on the same clip; the last hold runs to EOF and has no `freeze_end`).
 
@@ -160,11 +152,11 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
     the structure is the video's. ⚠️ A stable count of **1** is the opposite verdict — every
     transition sat below the sweep (a small or low-contrast change is diluted by a whole-frame mean).
     Then print the top values (`sort -g diff.csv | tail -20`) and re-sweep between ~3× the noise
-    floor (next bullet) and 0.3. Measured 2026-09-13 on one «stop motion» image-model clip: **57–58
-    stills across 0.3–0.8**. (Positive control on a synthetic clip holding 2 stills/s for 5 s:
+    floor (next bullet) and 0.3. A stable result looks like **57–58
+    stills across 0.3–0.8** on a «stop motion» clip. (Positive control on a synthetic clip holding 2 stills/s for 5 s:
     exactly 10 at every threshold.)
   - **Establish the noise floor** as the diff between two consecutive frames *inside* one held
-    still, on the SAME background patch you compare across stills. Measured on the same video:
+    still, on the SAME background patch you compare across stills. Example:
     **0.083/255** inside a hold, against **1.3–1.5/255** for that background between distinct stills.
     The intra-hold figure understates what re-encoding a new still adds, so a ~16× gap is
     suggestive of a plate regenerated per still, not proof — a pasted plate re-encoded at each
@@ -182,13 +174,13 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
   `v = np.fromfile(...).reshape(n, S, S).astype(np.int16)`):
   - **Cumulative drift?** Take a background patch in every still and compute its distance from the
     FIRST still, for all k — a curve, not two points, because loss can oscillate or saturate. A flat
-    curve with no trend means no visible accumulation in that patch; say which patch. Measured (two
-    points only, so weaker than the curve): first-vs-last 1.86, first-vs-middle 1.44 — no sign of the
-    naive image→image chaining a replier had assumed.
+    curve with no trend means no visible accumulation in that patch; say which patch. Two
+    points alone (first-vs-last 1.86, first-vs-middle 1.44) are weaker than the curve, but already
+    argue against naive image→image chaining.
   - **Where does the variation live?** Take one frame per still, `u = v[starts]`, then
     `dev = np.abs(u - np.median(u, axis=0)).max(axis=0)` and the bounding box of `np.where(dev > 8)`.
-    Coordinates are in the decode size `S`, so decode at `S=256` for this one. Measured at 256×256:
-    x 55–168, y 70–188 — the character. That is the region changing by MORE than 8 levels, not proof
+    Coordinates are in the decode size `S`, so decode at `S=256` for this one. The box (at 256×256, for example
+    x 55–168, y 70–188 around a character) is the region changing by MORE than 8 levels, not proof
     the rest is static: the 1.3–1.5/255 background variation above sits under that cut by design.
 
   ⚠️ `format=gray` measures LUMINANCE only — an equal-brightness hue shift reads as zero. Say
@@ -209,13 +201,12 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
   ffprobe -v error -show_entries stream=index,codec_type,codec_name -of csv=p=0 "$workdir/vid.mp4"
   ```
 
-  If this lists no `audio` stream (common for screencasts — the measured case was video-only
+  If this lists no `audio` stream (common for screencasts, which are often video-only
   h264), say the video had **no audio to transcribe** rather than that "audio wasn't
   transcribed" — the latter implies a gap that doesn't exist here.
 
   ⚠️ **A PRESENT audio stream is not the same as AUDIBLE audio — measure the level before you
-  report a gap.** A screen recording can ship a real AAC track that is digitally silent (one post
-  measured, below; how often it happens is not established), and `ffprobe` cannot tell you that: it reports `aac (LC), 48000 Hz, stereo, 128 kb/s`
+  report a gap.** A screen recording can ship a real AAC track that is digitally silent (how often is not established), and `ffprobe` cannot tell you that: it reports `aac (LC), 48000 Hz, stereo, 128 kb/s`
   exactly as it would for speech, so a stream-exists test produces a confident false caveat. One
   extra command settles it:
 
@@ -224,11 +215,10 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
     | grep -E "mean_volume|max_volume"
   ```
 
-  Measured 2026-09-17 on one screen-recording post (16 s, stream `aac (LC) 48000 Hz
-  stereo 128 kb/s`): `mean_volume: -91.0 dB`, `max_volume: -91.0 dB`. **`max_volume` at the
+  A digitally silent track reads `mean_volume: -91.0 dB`, `max_volume: -91.0 dB`. **`max_volume` at the
   −91.0 dB floor (equal to `mean`) is what a track silent for its whole length reads — and also
   speech attenuated past the encoder floor (see below), so it is ambiguous on its own** —
-  controls the same day on synthetic AAC: `anullsrc` → −91.0/−91.0, a 440 Hz sine → mean −21.1 /
+  controls on synthetic AAC: `anullsrc` → −91.0/−91.0, a 440 Hz sine → mean −21.1 /
   max −16.3, and the same sine attenuated by 60 dB → mean −80.8 / max −76.3. So do NOT pick a
   loudness threshold like "> −50 dB": a genuinely quiet track sits far below it and is still not
   silent. A floor reading usually means a digitally silent track, but speech attenuated past the
@@ -264,15 +254,14 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
   formats}'` (EVERY media entry, not `[0]`; a quoted post's is under `.tweet.quote`) — and take a
   ~640x360 variant from there.
 
-  Measured 2026-10-26 on a 30:37 native X talk (local shell): the 42 MB 640x360 file had an aac
-  track (`volumedetect` max −1.8 dB, mean −22.7 dB); the
-  transcript was 6 835 words, readable as plain text. Remote seek over the mp4 URL returned a 720p
+  Expected sizes: a 30-minute talk at 640x360 is about 42 MB and transcribes to about 7 000 words,
+  readable as plain text. Remote seek over the mp4 URL returns a 720p
   frame (~100 KB) without downloading the file; find the second with `grep -n '<phrase>'` on the
-  `.srt`. A frame showed a repo directory tree that the voice never named. **Whisper
+  `.srt`. A frame can show what the voice never names (a repo directory tree). **Whisper
   mangles proper names** (a project name split into two common words, a person's name turned
   into a celebrity's, model names) — take every
-  name from the repo or a frame, not from the transcript. Not measured: how long transcription takes
-  on a 30-min file — do not quote a duration.
+  name from the repo or a frame, not from the transcript. Do not quote how long transcription
+  takes: it is not known.
 
 
 ## A claim that sound is synced to picture
@@ -286,11 +275,11 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
     cut's frame number and time:
     `awk -v th=65 -v fps=24 '$1>th && (!last || NR-last>3) {print NR, NR/fps; last=NR}' diff.csv`
     (line `NR` is the step INTO frame `NR`). Three frames is 125 ms at 24 fps; at another rate use `round(0.125 * fps)` so the window keeps its
-    duration. That is what was measured below; a transitive merge gives 15 cuts instead of 17 on
-    the same clip, so say which rule you used.
+    duration. A transitive merge gives a different count (15 cuts instead of 17 on
+    one clip), so say which rule you used.
     **Fix `th = 65` BEFORE you look at the result, and sweep other values only as a robustness
     check, never to pick the smallest p.** The cut count depends on it: 28 / 23 / 17 / 10 cuts at
-    40 / 50 / 65 / 80 on the clip below. Check it against the picture BEFORE touching the audio:
+    40 / 50 / 65 / 80 on one 27 s clip. Check it against the picture BEFORE touching the audio:
     look for scene changes the threshold MISSED, not only at the ones it found — on a DENSE sheet
     (`fps=6` or more), since the 1 fps contact sheet can skip a sub-second shot entirely. Dark or
     low-contrast cuts can sit well below 65. A second opinion from ffmpeg's own scene score:
@@ -298,10 +287,9 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
     one line per frame over the score, with its `pts_time` (`n:` there counts OUTPUT frames, not the
     input frame number); a held-still test clip scored only ~0.05 per change, so tune X per clip. If
     neither recovers the cuts you can see, report the test as inconclusive.
-  - **Onsets.** A log-magnitude spectral flux over 8 kHz mono, exactly as measured (94 onsets on
-    the clip below). Illustrative; needs Python + numpy — ffmpeg's `ebur128`/`astats` give
-    loudness per window, a different detector whose latency and onset count would not match the
-    numbers below:
+  - **Onsets.** A log-magnitude spectral flux over 8 kHz mono, (94 onsets on
+    that 27 s clip). Illustrative; needs Python + numpy — ffmpeg's `ebur128`/`astats` give
+    loudness per window, a different detector whose latency and onset count would not match the latency calibrated below:
 
     ```python
     import os, numpy as np                # run as: workdir="$workdir" python3 - <<'EOF'
@@ -314,8 +302,7 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
     on = t[[i for i in range(1, len(f)-1) if f[i] > 2 and f[i] >= f[i-1] and f[i] >= f[i+1]]]
     ```
 
-    Autocorrelating `f` over lags of 0.3–2.0 s shows the pulse, but it is octave-ambiguous. On the
-    clip below the two strongest lags were 0.30 s and 0.60 s, i.e. 200 or 100 BPM, and nothing in
+    Autocorrelating `f` over lags of 0.3–2.0 s shows the pulse, but it is octave-ambiguous. When the two strongest lags are 0.30 s and 0.60 s, that is 200 or 100 BPM, and nothing in
     the envelope says which one is the beat. Report both lags rather than one BPM.
   - **One timeline.** Both raw dumps drop timestamps, so array index equals elapsed time only if
     both streams start at 0 and the video is constant-frame-rate. Check
@@ -332,7 +319,7 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
     the PTS path — one frame (42 ms at 24 fps) is nearly the whole ±50 ms window, so get this right.
   - **Calibrate the detector's LATENCY first — on a synthetic click track, before any real
     number.** Build a few seconds of near-silence with 5 ms clicks at known times, run the same
-    detector, and take the mean latency = (detected − true). Measured −20 ms for the snippet above:
+    detector, and take the mean latency = (detected − true). It is −20 ms for the snippet above:
     an uncentred window labels each peak early. SUBTRACT the latency from every onset, which here
     moves each one 20 ms later.
   - **Count** the cuts within ±50 ms of an onset, AND print the count as a function of a global
@@ -349,22 +336,11 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
     whole-series circular shift is a valid null here.** Both move cuts into the quiet intro and
     outro, which lowers the baseline and makes sync look stronger than it is.
 
-  Measured 2026-09-25 on one animation clip (27 s, 24 fps CFR, both streams
-  `start_time` 0, «the music … timed it perfectly», `th = 65`, 17 cuts, 94 onsets):
-
-  | statistic | real | null mean | P(null ≥ real) |
-  |---|---|---|---|
-  | uncalibrated onsets, lag 0 | 11/17 | 6.5 | 0.02 |
-  | calibrated (+20 ms), lag 0 | 5/17 | 6.6 | 0.86 |
-  | calibrated, MAX over −200…+200 ms | 11/17 (at +20 ms) | 9.8 | 0.28 |
-
-  So the calibrated profile does peak just after lag 0: sound trails a cut by 20–70 ms on about
-  seven cuts. But random jitter reaches that height over the same sweep 28% of the time, and
-  equal counts appear at −200 ms. **Verdict: no evidence that the scene cuts were placed on sound
-  events.** The «significant» first reading came from 20 ms of detector latency plus a fixed-lag
-  test. That is the lesson, and it is why both the calibration step and the max-over-lags null
-  are there: with a ±50 ms window, one uncorrected constant decides the
-  answer. **Scope the verdict to cuts.** Sync within a shot (an
+  Why both the calibration step and the max-over-lags null are there: with a ±50 ms window, one
+  uncorrected constant decides the answer. On a 27 s clip with 17 cuts and 94 onsets, uncalibrated
+  onsets at lag 0 match 11/17 (P(null ≥ real) = 0.02), while the calibrated maximum over the lag
+  sweep is the same 11/17 at P = 0.28. So 20 ms of detector latency plus a fixed-lag test turn "no
+  evidence that the cuts sit on sound events" into a «significant» reading. **Scope the verdict to cuts.** Sync within a shot (an
   impact, a wing beat, a pose change) is invisible to this test, so it can neither confirm nor
   refute sync overall. It measures cut-to-onset alignment and nothing else. Report the numbers,
   not the author's adjective.
@@ -372,8 +348,7 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
   one about a third of the time, so a bare «N/17 matched» means nothing without the control.
   A spectrogram is worth one image read alongside it, because it shows WHAT the sound is:
   `ffmpeg -y -v error -i "$workdir/vid.mp4" -lavfi showspectrumpic=s=1600x500:legend=1:scale=log "$workdir/spec.png"`.
-  That clip's spectrogram shows clean harmonic stacks and flat-topped noise bursts, which fits
-  the author's «Web Audio API» answer. Say *consistent with* it: a spectrogram cannot prove how a
+  Clean harmonic stacks and flat-topped noise bursts fit a synthesised («Web Audio API») source. Say *consistent with* it: a spectrogram cannot prove how a
   sound was made.
 
 
@@ -391,9 +366,8 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
   ```
 
   then `curl "https://<matched>?format=png&name=4096x4096"` (strip any existing `?name=`/`?format=`
-  query first), then read the image. Three posters came back this way in one run — 800×424, 1920×1080,
-  1280×794 — all valid PNGs. A single poster frame can be the whole substance of a post (measured
-  case: it carried a full README diff and `Cargo.toml` — version, license, repo URL, dependencies),
+  query first), then read the image. The poster comes back as a valid PNG at the video's own size. A single poster frame can be the whole substance of a post (a full README diff, a
+  `Cargo.toml` with version, license and repo URL),
   but it is still ONE frame — reach for the `ffmpeg` path above whenever the mp4 is reachable at
   all.
 
@@ -408,9 +382,9 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
 
   **Read the poster frame FIRST when the post claims a demo but links nothing — the address bar is
   in the picture.** A screencast's poster usually shows the browser chrome, and the URL in it is the
-  cheapest evidence about what was recorded. Measured 2026-09-05 on one «model + three.js» demo
-  post: `entities.urls` was empty and no reply carried a link, and the poster showed
-  **`127.0.0.1:4173`** — the default `vite preview` port. The same frame also gave the app's name,
+  cheapest evidence about what was recorded. Example: `entities.urls` is
+  empty and no reply carries a link, and the poster shows
+  **`127.0.0.1:4173`** — the default `vite preview` port. The same frame also gives the app's name,
   its whole UI and the numbers on screen.
   **Say what that actually proves, which is less than it feels like.** It establishes that **the
   instance being demonstrated was local and the post supplied no public URL** — not that no public

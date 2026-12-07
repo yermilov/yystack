@@ -5,26 +5,15 @@
 > YouTube link (`watch-video`), a page a fetch can't read (`fetch-web-sources`), posting or
 > engaging on X, and batch work.
 
-Run each prompt in a fresh session with the marketplace installed, and record whether this skill
+Run each prompt in a fresh session with the marketplace installed, and note whether this skill
 loads. Use realistic URLs: a model asked about `x.com/<user>/status/<id>` correctly answers that the
-link is a placeholder, which measures the prompt, not the description (the invalid run is in the table below). A prompt passes when the result matches the column it is in. Record each run below.
+link is a placeholder, which tests the prompt, not the description. A prompt passes when the result matches the column it is in.
 
-**How it was run:** a fresh `claude -p` per prompt from an empty directory, `--plugin-dir` on the
+**How to run:** a fresh `claude -p` per prompt from an empty directory, `--plugin-dir` on the
 working tree, `--max-turns 2`, MCP servers cut off, writes/shell/web/subagents/workflows disallowed, and
 `--chrome` with only the read-only browser listing allowed, because this skill needs a browser and a
-session without one would rightly decline it. "Fired" = a `Skill` call naming this skill.
-
-**Runs:**
-
-| Date | Host · model | Description | Fired | Silent | Note |
-| --- | --- | --- | --- | --- | --- |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | previous | 3/10 | 10/10 | prompts used `<user>/<id>` placeholders; the model asked for a real link. Invalid run |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | previous | 9/10 | 10/10 | realistic URLs; the miss was a 402 prompt carrying no link |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | previous | 10/10 | 10/10 | 402 prompt given its link |
-| 2026-11-14 | Claude Code 2.1.325 · default model | current (shipped: "Several posts: run it once per post") | 11/11 | 10/10 | isolated (`--setting-sources project`) AND full environment (installed copy disabled, one copy in `init`): both 11/11 + 10/10; the new several-posts row fired in both |
-
-What these runs do not establish: Codex routing (not run), other models, repeat stability (each prompt
-ran once per row), or anything past the routing decision.
+session without one would rightly decline it. "Fired" = a `Skill` call naming this skill. Give a
+402 prompt its link: without one there is no post to read.
 
 ## Should fire
 
@@ -59,8 +48,8 @@ ran once per row), or anything past the routing decision.
 
 ## Task prompts — behaviour, not routing
 
-Each names the shape of post to pick, what a run must produce and what it must not do. Not yet run as
-a with-skill vs baseline comparison (2026-11-14): pick a live post of each shape on the day you run it.
+Each names the shape of post to pick, what a run must produce and what it must not do. Pick a
+live post of each shape on the day you run it.
 
 | Post shape | Must | Must not |
 | --- | --- | --- |

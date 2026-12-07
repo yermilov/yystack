@@ -19,7 +19,7 @@ conformance is detected** and **who gets swept**.
   (`scripts/audit-markers.ts` does this for this guide's markers).
   Repair later drift in the skills, never by widening the pattern.
   Hand-running `grep -L`? Read the file list it prints, never its exit status, which differs between
-  grep implementations. Why each of these: `precedents.md` §9d–§9f and §9i.
+  grep implementations.
 - **A requirement that is a PROPERTY** no string can express ("each item covers one
   independently-skippable thing", "the branch condition is in the body") has no marker, so say so and
   name the check that enforces it instead: a line in SKILL.md's pre-ship checklist, and a named check
@@ -47,10 +47,10 @@ invalidated advice that was correct when written). So:
 4. **Fix the boundary-less in order of cross-reference DIRECTION — the hub first.** The skill every
    sibling points *at* while pointing at nobody is both the likeliest gap (a hub reads as "obviously
    the main one") and the worst one (the classifier already defaults to it, and the hub is typically
-   the skill that CHANGES STATE while its siblings only read). Worked case: `precedents.md` §1. No
-   script ranks this yet; read which descriptions name which.
+   the skill that CHANGES STATE while its siblings only read). No script ranks this yet; read which
+   descriptions name which.
 
 **Auditing boundaries** off the parsed description is SKILL.md §1's rule; the mechanics: a
 `Do not use for…` in the BODY reads as a boundary that isn't there, and real boundaries phrase
 themselves freely ("Do NOT use it to…", "— that's `<sibling>`"), so `audit-frontmatter.ts`'s pattern is
-a shortlist and reading is the verdict (`precedents.md` §2).
+a shortlist and reading is the verdict.

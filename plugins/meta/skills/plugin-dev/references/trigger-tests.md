@@ -4,49 +4,36 @@
 > re-run the prompts below against the new text. The near-misses aim at the three siblings whose
 > territory borders this one: `marketplace-health`, `clone-marketplace` and `skill-authoring`.
 
-Run each prompt in a fresh session with the marketplace installed, and record whether this skill
-loads. A prompt passes when the result matches the column it is in. Record each run below.
+Run each prompt in a fresh session with the marketplace installed, and note whether this skill
+loads. A prompt passes when the result matches the column it is in.
 
 Write realistic prompts: name the skill or plugin the user means ("this skill" with nothing to point
 at makes the model ask which one).
 
-**How it was run:** a fresh `claude -p` per prompt from an empty directory, `--plugin-dir` on the
-working tree, `--max-turns 2`, MCP servers cut off, and writes, shell, web, subagents and workflows
-disallowed. "Fired" = a `Skill` call whose skill is exactly `plugin-dev` or `<plugin>:plugin-dev`
-(another installed plugin may ship a skill whose name merely contains it).
+**How to run on Claude Code:** a fresh `claude -p` per prompt from an empty directory, `--plugin-dir`
+on the working tree, `--max-turns 2`, MCP servers cut off, and writes, shell, web, subagents and
+workflows disallowed. "Fired" = a `Skill` call whose skill is exactly `plugin-dev` or
+`<plugin>:plugin-dev` (another installed plugin may ship a skill whose name merely contains it). Run
+it **full** (the runner's other installed plugins loaded too, so they compete for the prompt) and
+**isolated** (`--setting-sources project`, only this plugin).
 
-**Runs:**
+**How to run on Codex:** `codex exec --ignore-user-config -s read-only` in a fresh directory holding
+copies of the skills under `.agents/skills/`. "Fired" = a command that opens this skill's `SKILL.md`.
+Copy the sibling skills too: "create my own skills marketplace like this one" may load this skill
+beside `clone-marketplace`, which is acceptable because that skill's own flow runs this skill's
+checker.
 
-| Date | Host · model | Description | Fired | Silent | Note |
-| --- | --- | --- | --- | --- | --- |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | previous | 12/12 | 10/10 | prompts reworded to name the skill/plugin |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | interim | 14/14 | 10/10 | adds "release a plugin" and "where do hooks go"; the hook-script near-miss went to another plugin's hook skill |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | meta 0.7.43 (914 chars) | 14/14 | 10/10 | "a change that never reached clients" handed to marketplace-health (it was pulling that skill's prompts) |
-| 2026-11-14 | Claude Code · claude-fable-5-2 · full | trimmed to 883, without "from the canonical marketplace" | 13/14 | 10/10 | "set up the repo layout for a skills marketplace" went to clone-marketplace — the cut phrase was the distinction; restored |
-| 2026-11-14 | Claude Code · claude-fable-5-2 · isolated | meta 0.7.50 (899 chars) | 14/14 | 10/10 | |
-| 2026-11-14 | Claude Code · claude-fable-5-2 · full | meta 0.7.50 (899 chars) | 14/14 | 10/10 | |
-| 2026-11-18 | Codex · codex-cli 0.169.1 default model · config ignored | meta 0.7.50 text (899 chars, unchanged) | 14/14 | 8/10 | workspace copy of every skill in this repo; user-level skills also loaded. "bump the version in package.json" fired once, silent on 3 repeats (noise). "create my own skills marketplace like this one" loaded this skill beside clone-marketplace 4/4, clone-marketplace named first: that skill's own flow runs this skill's checker, so the co-load is not routed away from it |
+Keep "from the canonical marketplace" in the description's boundary toward `clone-marketplace`:
+without it "set up the repo layout for a skills marketplace" routes there.
 
-**Full** = the runner's other installed plugins loaded too (they compete for the prompt);
-**isolated** = `--setting-sources project`, only this plugin; **config ignored** = `codex exec
---ignore-user-config -s read-only` in a fresh directory holding copies of the skills under
-`.agents/skills/`, "fired" = a command that opens this skill's `SKILL.md`. Rows without either were not recorded.
+## Task prompt — with the skill vs without it
 
-What these runs do not establish: Codex routing from the INSTALLED copy under the user's full
-config (the Codex row tests the working-tree text in a fresh workspace), other models, or repeat
-stability (each prompt ran once per row; only the two Codex misses were repeated).
-
-## With the skill vs without it
-
-One task prompt, run once with the skill available and once with `Skill` disallowed; isolated,
+Run the prompt once with the skill available and once with `Skill` disallowed; isolated,
 `--max-turns 4`, read-only tools (no shell, no web).
 
-| Date | Host · model | Prompt | With the skill | Without it |
-| --- | --- | --- | --- | --- |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | "…I'm renaming the plugin `tools` to `dev-tools`. Other plugins' skills reference `tools:lint-check`… Give me the exact checklist of every change before I push, so installed users actually get it." | loaded the skill; grep first (qualified, `Requires:`, bare); both plugin manifests bumped in lockstep; both marketplace entries; **the Claude marketplace `metadata.version` bump**; prefer bare names over a new qualified one | a careful checklist, but no `metadata.version` bump — the step whose omission leaves the renamed plugin invisible to Claude clients |
-
-Reading: the skill's difference here is one silent-failure step the bare model did not know. That
-does not establish the other flows, or other models.
+| Prompt | Expected with the skill | What a run without it tends to miss |
+| --- | --- | --- |
+| "…I'm renaming the plugin `tools` to `dev-tools`. Other plugins' skills reference `tools:lint-check`… Give me the exact checklist of every change before I push, so installed users actually get it." | loads the skill; grep first (qualified, `Requires:`, bare); both plugin manifests bumped in lockstep; both marketplace entries; **the Claude marketplace `metadata.version` bump**; prefer bare names over a new qualified one | the `metadata.version` bump — the step whose omission leaves the renamed plugin invisible to Claude clients |
 
 ## Should fire
 

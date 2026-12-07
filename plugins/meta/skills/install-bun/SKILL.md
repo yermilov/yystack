@@ -13,11 +13,14 @@ description: >-
 
 # install-bun — get the Bun runtime
 
-Done means: a `bun` that prints its version, and the work that sent you here resumed. This
-marketplace writes its executables in Bun + TypeScript, so without Bun its scripts and its
+Get a working Bun runtime onto this machine, or bring an old one up to the version a script needs,
+then resume the work that sent you here. Done means a Bun binary that prints its version when called
+by its absolute path. Install only with the user's consent, and never run an unpinned remote
+installer yourself.
+
+This marketplace writes its executables in Bun + TypeScript, so without Bun its scripts and its
 session-start check cannot run — which is also why this skill ships no script of its own: it has to
-work before Bun exists. It is a short task skill, not a multi-step workflow, so it keeps no Step-0
-todo list.
+work before Bun exists.
 
 ## 0. Is it already there?
 
@@ -76,8 +79,8 @@ Choose in this order:
    a switch, so offer the official installer instead.
 3. Else → present the official installer for the user's OS.
 
-Installer URLs and the installer behaviour below verified 2026-11; if one fails, take the current
-command from https://bun.com/docs/installation.
+Installer URLs and installer behaviour change; if a command below fails, take the current
+one from https://bun.com/docs/installation.
 
 **macOS / Linux / WSL**
 
@@ -165,5 +168,5 @@ works from terminals.
 
 ## References
 
-- `references/trigger-tests.md` — should-fire / should-not prompts and their run record; re-run them
+- `references/trigger-tests.md` — should-fire / should-not prompts and how to run them; re-run them
   after any edit to the `description`.

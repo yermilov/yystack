@@ -4,23 +4,23 @@
 > speed-up flag is worth enabling, or what the idle sleep frees, and when bun is absent and the
 > check has to be done by hand (§3). With bun present you never need it to follow the skill's steps.
 
-Everything here was measured on **one** machine class: a 36 GB Apple-silicon laptop, macOS,
+Every number here is from **one** machine class: a 36 GB Apple-silicon laptop, macOS,
 llama.cpp 1.1.0 (build 12774), pi 1.7.0, `Inkling-2-Mini-IQ4_NL.gguf` plus the pi adapter,
-`-c 65536`, all layers on the GPU. Each table carries its date. None of it establishes speed on
-other hardware, on another quant, or on a later llama.cpp or pi.
+`-c 65536`, all layers on the GPU. None of it establishes speed on other hardware, on another
+quant, or on a later llama.cpp or pi.
 
 ## 1. Speed
 
-| Date | What | Result |
-| --- | --- | --- |
-| 2026-12-02 | Generation, short prompts, three kinds of text | 18–19 tokens/s |
-| 2026-12-03 | Generation after a 17 000-token prompt | 15 tokens/s |
-| 2026-12-03 | Prompt reading, 12 000–18 000-token prompts | 105–112 tokens/s |
-| 2026-12-04 | Prompt reading, 150–1 600-token prompts | 96–171 tokens/s |
-| 2026-12-04 | pi fixes a one-line bug and re-runs two tests (warm server, no skills, 4 requests) | 38 s |
-| 2026-12-04 | pi writes a file and reads it back (warm server, no skills, 3 requests) | 20 s |
+| What | Result |
+| --- | --- |
+| Generation, short prompts, three kinds of text | 18–19 tokens/s |
+| Generation after a 17 000-token prompt | 15 tokens/s |
+| Prompt reading, 12 000–18 000-token prompts | 105–112 tokens/s |
+| Prompt reading, 150–1 600-token prompts | 96–171 tokens/s |
+| pi fixes a one-line bug and re-runs two tests (warm server, no skills, 4 requests) | 38 s |
+| pi writes a file and reads it back (warm server, no skills, 3 requests) | 20 s |
 
-What the prompt costs on a cold start, 2026-12-03, one run per row, the task "Reply with the
+What the prompt costs on a cold start, one run per row, the task "Reply with the
 single word OK.":
 
 | What is in pi's prompt | Prompt tokens | First answer |
@@ -37,18 +37,18 @@ not per turn. One run per row: the direction is safe to rely on, the exact secon
 
 ## 2. Idle sleep
 
-Measured 2026-12-04 with `--sleep-idle-seconds` set to 15–25 s to shorten the wait:
+With `--sleep-idle-seconds` set to 15–25 s to shorten the wait:
 
 | State | Resident memory of `llama-server` |
 | --- | --- |
 | Awake, after one request | 20.1–20.3 GB |
 | Asleep | 0.12–0.18 GB |
 
-- A chat request to a sleeping server returned in 2.7 s including the reload, with the adapter
+- A chat request to a sleeping server returns in 2.7 s including the reload, with the adapter
   still listed at scale 1 afterwards. The file cache was warm; a reload after the machine has
   been busy with other things will take longer.
 - **Which reads wake it:** `/health`, `/v1/models` and `/props` (which reports `is_sleeping`) do
-  not. `/slots` and `/lora-adapters` do: memory went back to 20 GB after either one. That is why
+  not. `/slots` and `/lora-adapters` do: memory goes back to 20 GB after either one. That is why
   the bundled check reads the adapter on a sleeping server only with `--wake`.
 
 ## 3. The check by hand (no bun)
@@ -93,34 +93,34 @@ the adapter, which is the required answer for another GGUF model served without 
 
 ## 4. What pi sends, and when it sends nothing
 
-pi honours a `baseUrl` set on a model entry over its provider's (seen 2026-12-05: with the
-provider pointing at a closed port and the model entry at a recording endpoint, the request
-arrived at the recording endpoint). That is why the check compares the effective value.
+pi honours a `baseUrl` set on a model entry over its provider's: with the provider pointing at
+a closed port and the model entry at another endpoint, the request arrives at that endpoint.
+That is why the check compares the effective value.
 
-`pi -p` started from a non-interactive shell with stdin left open sent no request at all: on
-2026-12-04 one such run sat for 10 minutes with an empty server log, and the same command with
-`< /dev/null` finished in 38 s.
+`pi -p` started from a non-interactive shell with stdin left open sends no request at all: it
+sits with an empty server log, and the same command with `< /dev/null` finishes in well under a
+minute.
 
-Captured 2026-12-04 by pointing pi 1.7.0 at a recording endpoint with the skill's provider entry:
-each request went to `/v1/chat/completions` with `model`, `messages`, `stream`, `stream_options`,
-`store`, `max_completion_tokens` (the entry's `maxTokens`) and `tools`. It carried no
-`reasoning_effort` and no `temperature`, and `--thinking off` or `--thinking high` changed
+With the skill's provider entry, pi 1.7.0 sends this (to re-check, point pi at a recording
+endpoint): each request goes to `/v1/chat/completions` with `model`, `messages`, `stream`, `stream_options`,
+`store`, `max_completion_tokens` (the entry's `maxTokens`) and `tools`. It carries no
+`reasoning_effort` and no `temperature`, and `--thinking off` or `--thinking high` changes
 nothing. So the server's defaults decide both. The adapter's card evaluated at temperature 1.0
 with up to 32 000 output tokens per turn at a 131 072 context; this skill's 16 384 at 65 536 keeps
 the same proportion and was not compared against the card's setting.
 
-pi replays the model's `reasoning_content` back to the server on later turns (seen 2026-12-02),
+pi replays the model's `reasoning_content` back to the server on later turns,
 which the server's chat template supports and enables by default.
 
 ## 5. Things tried and not adopted
 
-- **Speculative decoding**, 2026-12-02, one run per cell, tokens/s on code / rewrite / prose:
+- **Speculative decoding**, one run per cell, tokens/s on code / rewrite / prose:
   baseline 19.0 / 18.2 / 19.1; n-gram lookup 19.3 / 22.7 / 16.9; a small draft model 20.7 / 26.7 /
   14.2, and that one ran out of GPU memory with the default four slots. Faster on rewrites, slower
   on prose, so it is off. One run per cell does not establish the size of either effect.
 - **The Q8_0 base** (27.8 GB) on the 36 GB machine: not downloaded or run. By the fit rule
   (file size plus about 4.5 GB) it would leave too little memory for the rest of the user's
   work. Not measured on any machine.
-- **A server started without `--lora`**, 2026-12-04, as a control: `/lora-adapters` returned `[]`
-  while `/health` answered ok and the alias was listed. That silent success is what §5 of the skill
+- **A server started without `--lora`**: `/lora-adapters` returns `[]`
+  while `/health` answers ok and the alias is listed. That silent success is what §5 of the skill
   guards against.

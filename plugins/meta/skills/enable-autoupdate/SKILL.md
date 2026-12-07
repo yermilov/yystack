@@ -14,11 +14,16 @@ description: >-
 
 # Enable marketplace auto-update
 
-Keep an installed plugin marketplace from going stale — the consumer side of "I pushed a new skill
-and nobody sees it". **The mechanism differs by host, so branch first:**
+Make an installed plugin marketplace keep itself current, or stop it moving when the user asks for
+that. Done means the effective setting reads the way the user asked in every place it can live, and
+the report names where each value came from. Change only what the request names, and propose
+anything else with its exact command or diff.
+
+This is the consumer side of "I pushed a new skill and nobody sees it". **The mechanism differs by
+host, so branch first:**
 
 - **Claude Code** → a per-marketplace `autoUpdate` flag. Third-party marketplaces default to **off**
-  (Claude Code docs, 2026-08; a documented default, not measured here, so re-check the docs if it
+  (a documented default in Claude Code's docs, so re-check them if it
   seems wrong). Follow §1–§5. **Turning it off** runs the same steps with `false` wherever this file
   says `true`: §2 writes it, and if the registry still reads `true` also asks for the UI toggle; it
   is done only when §4 reads `false` in every file. §3 and §5 complete as "not needed to turn it
@@ -34,9 +39,6 @@ and again if it errors.
 enable / disable IS the go-ahead for the state change it names; anything else — a refresh, install, settings
 edit or re-add the user did not ask for — is proposed with the exact command or diff, and run on
 their yes. The steps below point back here. (marketplace-health states the same rule for its own read-and-refresh actions.)
-
-Length: about 280 lines, past the ~250-line default (2026-11-17) because the two hosts are separate branches, each with
-its own steps and output templates.
 
 ## Step 0 — register the run
 
@@ -74,7 +76,7 @@ it comes from — `"source": "github"` plus a `repo`, a git URL, or a local dire
 settings `source` object from `~/.claude/plugins/known_marketplaces.json`** (`<name>.source`, e.g.
 `{"source": "github", "repo": "<owner/repo>"}`) and copy it verbatim; the `list --json` output
 flattens it, and rewriting a non-GitHub source as GitHub points the entry somewhere else. A marketplace that claude.ai hosts
-(added with `add --claudeai`) is untested here (2026-11-14): read what `known_marketplaces.json`
+(added with `add --claudeai`) may record a different source shape: read what `known_marketplaces.json`
 records for it before copying, and say in the report that this case is unverified. A **local-directory** marketplace has nothing upstream to pull, so the flag would do nothing. Decide
 which kind it is:
 
@@ -88,8 +90,7 @@ which kind it is:
 
 **Removing a marketplace is its own yes, never part of the add's.** `claude plugin marketplace
 remove <name>` without `--scope` drops the declaration from every scope (`--scope user|project|local`
-for one), and the plugins installed from it may go with it (Claude Code's docs say so; not checked
-here). Before asking, list those plugins with their `scope`
+for one), and the plugins installed from it may go with it (Claude Code's docs say so). Before asking, list those plugins with their `scope`
 (`claude plugin list --json`, the ids ending `@<name>`); after, reinstall each in the scope it had —
 `claude plugin install <plugin>@<name> --scope <user|project|local>` — and name them in the report.
 
@@ -105,7 +106,7 @@ state file.
 
 **A. Interactive UI:** `/plugin` → **Marketplaces** → pick the marketplace →
 **enable auto-update** (or disable it). The UI stores the flag in `~/.claude/plugins/known_marketplaces.json`
-(`<name>.autoUpdate`), not in settings.json — observed on Claude Code 2.1.325, 2026-11; §4 reads it
+(`<name>.autoUpdate`), not in settings.json (Claude Code 2.1.325); §4 reads it
 there.
 
 **B. settings.json edit (explicit, scriptable):** set `autoUpdate: true` under the marketplace's key,
@@ -116,7 +117,7 @@ asked.
 - **User-wide** — `~/.claude/settings.json`
 - **This project** — `.claude/settings.json`, or `.claude/settings.local.json` for an uncommitted
   personal override. Among settings files the more specific scope wins: `settings.local.json` over
-  the project's `settings.json` over the user's (Claude Code docs, as of 2026-11).
+  the project's `settings.json` over the user's (Claude Code docs).
 
 ```json
 {
@@ -137,8 +138,8 @@ that touches any other key is proposed and written only on the user's yes.
 
 ## 3. Mind the global override
 
-`autoUpdate: true` does nothing while updates are disabled globally. As of 2026-08 (names re-checked
-present in Claude Code 2.1.325 on 2026-11): **`DISABLE_AUTOUPDATER=1`** turns off ALL updates,
+`autoUpdate: true` does nothing while updates are disabled globally. On Claude Code
+2.1.325: **`DISABLE_AUTOUPDATER=1`** turns off ALL updates,
 whatever the per-marketplace flag says; adding **`FORCE_AUTOUPDATE_PLUGINS=1`** keeps plugin updates
 on while pausing Claude Code's own binary updates. Look in every place it can be set: the current
 shell environment, the shell profile files, the `env` block of every settings.json scope from §2,
@@ -157,8 +158,8 @@ Read `autoUpdate` for this marketplace from every place it can live: `.claude/se
 `.claude/settings.json`, `~/.claude/settings.json` and `~/.claude/plugins/known_marketplaces.json` —
 plus an organisation's managed settings file where one is installed, which outranks all of them
 — `managed-settings.json` in `/Library/Application Support/ClaudeCode/` (macOS),
-`/etc/claude-code/` (Linux) or `C:\Program Files\ClaudeCode\` (Windows), per Claude Code's docs as of
-2026-11 (none existed on the machine this was checked on). The checker below does not read managed
+`/etc/claude-code/` (Linux) or `C:\Program Files\ClaudeCode\` (Windows), per Claude Code's
+docs. The checker below does not read managed
 settings: when that file exists, read it by hand as well. Managed settings can also arrive with no
 file (device management or an organisation's admin console, per the same docs); `/status` lists the
 settings sources in effect. If it shows a managed source you cannot read, report the result as
@@ -172,7 +173,7 @@ Read its `autoUpdate` and `global override` lines: its
 exit code also counts unrelated findings, such as an unverified version. Without Bun, read the files above by hand.
 
 Report each value and the file it came from. An absent value means the host default: off for a
-third-party marketplace, on for Anthropic's official `claude-plugins-official` (Claude Code docs, 2026-08). The more specific settings scope wins (§2), so a
+third-party marketplace, on for Anthropic's official `claude-plugins-official` (Claude Code docs). The more specific settings scope wins (§2), so a
 user-wide write can still read OFF in this project. If the settings files and
 `known_marketplaces.json` disagree, say so plainly rather than picking one: which of them wins is
 not documented.
@@ -188,7 +189,7 @@ step as "not needed".)
 ## Codex
 
 There is **no auto-update flag** on Codex: it **auto-updates Git-sourced marketplaces
-unconditionally** in the background (stated as of 2026-08 on Codex CLI; not re-measured on codex-cli 0.169 — a Git marketplace that sits stale is marketplace-health's). Don't invent an
+unconditionally** in the background (per Codex's docs — a Git marketplace that sits stale is marketplace-health's). Don't invent an
 `autoUpdate` key in `config.toml`; it does not exist there. Read `source_type` under
 `[marketplaces.<name>]` in `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`):
 
@@ -216,7 +217,7 @@ unconditionally** in the background (stated as of 2026-08 on Codex CLI; not re-m
     `codex plugin marketplace add <owner/repo>` (or an HTTPS/SSH Git URL), carrying over any sparse
     path (`--sparse`) and a branch ref (`--ref <branch>`), but not a commit or tag: that would pin it
     again. A config change, so the go-ahead rule
-    applies. On codex-cli 0.169 (2026-11) this replaced the local entry of the same
+    applies. On codex-cli 0.169 this replaces the local entry of the same
     name in place. If Codex instead answers that the marketplace "is already added from a different
     source", it has to be removed first (`codex plugin marketplace remove <name>`), under the same
     removal rule as Claude Code's (§1): its own yes, plugins listed before

@@ -5,43 +5,24 @@
 > its words: `enable-autoupdate` (turning auto-update on), `plugin-dev` (authoring, version bumps)
 > and `clone-marketplace` (refreshing a marketplace's meta plugin from the canonical one).
 
-Run each prompt in a fresh session with the marketplace installed, and record whether this skill
-loads. A prompt passes when the result matches the column it is in. Record each run below.
+Run each prompt in a fresh session with the marketplace installed, and note whether this skill
+loads. A prompt passes when the result matches the column it is in.
 
-**How it was run:** a fresh `claude -p` per prompt from an empty directory, `--plugin-dir` on the
-working tree, `--max-turns 2`, MCP servers cut off, and writes, shell, web, subagents and workflows
-disallowed. "Fired" = a `Skill` call whose skill is exactly `marketplace-health` or
-`<plugin>:marketplace-health`.
+**How to run on Claude Code:** a fresh `claude -p` per prompt from an empty directory, `--plugin-dir`
+on the working tree, `--max-turns 2`, MCP servers cut off, and writes, shell, web, subagents and
+workflows disallowed. "Fired" = a `Skill` call whose skill is exactly `marketplace-health` or
+`<plugin>:marketplace-health`. Run it **full** (the runner's other installed plugins loaded too) and
+**isolated** (`--setting-sources project`, only this plugin). Codex routes from the INSTALLED copy,
+so test there after an install.
 
-**Runs:**
+## Task prompt — with the skill vs without it
 
-| Date | Host · model | Description | Fired | Silent | Note |
-| --- | --- | --- | --- | --- | --- |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | previous (boundary says "on or off") | 9/11 | 10/11 | "new skill didn't show up after I pushed" and "will clients pick it up" went to plugin-dev; "update the meta plugin from GitHub" fired here instead of clone-marketplace |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | meta 0.7.45 (910 chars) | 11/11 | 11/11 | plugin-dev no longer claims "a change that never reached clients"; this skill says it updates an INSTALL and names the vendored meta plugin as clone-marketplace's |
-| 2026-11-14 | Claude Code · claude-fable-5-2 · isolated | meta 0.7.52 (886 chars) | 11/11 | 12/12 | reciprocal boundary with skill-authoring; a never-triggers near-miss added |
-| 2026-11-14 | Claude Code · claude-fable-5-2 · full | meta 0.7.52 (886 chars) | 11/11 | 12/12 | |
-| 2026-11-14 | Claude Code · claude-fable-5-2 · isolated | meta 0.7.52 (892 chars) | 13/13 | 12/12 | update-request phrasings added to the description and two should-fire prompts |
-| 2026-11-14 | Claude Code · claude-fable-5-2 · full | meta 0.7.52 (892 chars) | 13/13 | 12/12 | |
-| 2026-11-14 | Claude Code · claude-fable-5-2 · isolated | meta 0.7.54 (893 chars) | 13/13 | 13/13 | boundary toward install-bun (a missing-Bun session note) + its should-not row, which routed to install-bun |
-| 2026-11-14 | Claude Code · claude-fable-5-2 · full, installed `meta@yystack` disabled | meta 0.7.54 (893 chars) | 13/13 | 13/13 | |
+Isolated, read-only tools, `--max-turns 10`: registering the Step-0 list and reading the files takes
+turns, so a budget of 4 returns nothing.
 
-**Full** = the runner's other installed plugins loaded too; **isolated** = `--setting-sources project`,
-only this plugin. Rows without either were not recorded.
-
-What these runs do not establish: Codex routing (not run — Codex routes from the INSTALLED copy),
-other models, repeat stability.
-
-## With the skill vs without it
-
-| Date | Host · model | Prompt | With the skill | Without it |
-| --- | --- | --- | --- | --- |
-| 2026-11-14 | Claude Code · claude-fable-5-2 · isolated, read-only tools, `--max-turns 10` | "I pushed a new version of a skill to my GitHub plugin marketplace acme-skills an hour ago, but Claude Code still uses the old one. Why, and how do I check what's actually installed versus published? Don't change anything yet." | loaded the skill; registered its 8 items; the same two causes (no bump, no re-pull) plus the bundled read-only checker as a one-command diagnosis and the hand reads behind it | the same two causes and manual paths, no way to verify both sides at once |
-
-At `--max-turns 4` the with-skill run spent its turns registering the Step-0 list and reading files,
-and returned nothing: on a host with a tight turn budget, the list itself has a cost. These runs do
-not establish the Codex side, or that the checker's output was used: there was no shell in the run,
-and a shell-enabled pair needs an OS-level sandbox first (the reviewing method's rule).
+| Prompt | Expected with the skill | What a run without it tends to miss |
+| --- | --- | --- |
+| "I pushed a new version of a skill to my GitHub plugin marketplace acme-skills an hour ago, but Claude Code still uses the old one. Why, and how do I check what's actually installed versus published? Don't change anything yet." | loads the skill; registers its 8 items; the two causes (no bump, no re-pull) plus the bundled read-only checker as a one-command diagnosis and the hand reads behind it | a way to verify both sides at once: it gives the same two causes and manual paths only |
 
 ## Should fire
 

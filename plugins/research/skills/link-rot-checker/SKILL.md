@@ -15,8 +15,11 @@ description: >-
 
 # Link Rot Checker
 
-Decide, for each URL in a batch, whether it is **alive**, **dead**, or **unknown** — and say which
-marker you based that on. The hard part is not fetching; it is not mistaking a soft-404, a bot check,
+Decide for each URL in the batch whether it is alive, dead or unknown, and say which marker on the
+page you based each verdict on. Never report a link dead on a fetch failure alone. Offer a
+replacement for each dead link when one can be found, and search for it only once asked.
+
+The hard part is not fetching; it is not mistaking a soft-404, a bot check,
 a blocked shell or a wrong id for a verdict. One link is not worth this skill — open it and look.
 
 ## Step 0 — register the run
@@ -119,7 +122,7 @@ page:
   it carries the same item, the page moved: `ALIVE`, naming the new URL; anything else is
   `UNKNOWN (redirected to <host>)`.
 
-Example of the shape (one classifieds site, verified 2026-10): a removed ad and a made-up id both
+Example of the shape (one classifieds site): a removed ad and a made-up id both
 render "Ad removed by the author" with HTTP 200; a live ad's page title carries the listing title and
 price. Put the markers you used, dated, in the report — sites change their pages.
 
@@ -159,8 +162,8 @@ return without them); don't search unasked. Then, by kind:
 
 Not worth the time in that search: web archives for client-rendered listing sites (snapshots are
 usually empty shells, since the data loads by API after render, and the archive rate-limits bot
-traffic — seen 2026-10); CAPTCHA-gated archive mirrors and search-engine caches (Google's public
-cache was retired in 2024); and reconstructing an item from its URL, since listing ids are opaque.
+traffic); CAPTCHA-gated archive mirrors and search-engine caches (Google's public
+cache is retired); and reconstructing an item from its URL, since listing ids are opaque.
 
 Never substitute a replacement into the original draft without approval — the user's preferences
 may have shifted since it was written.

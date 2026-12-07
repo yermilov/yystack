@@ -14,7 +14,12 @@ description: >-
 
 # read-twitter
 
-Read an X / Twitter post and return it as Markdown. A plain web fetch gets **HTTP 402** on `x.com` (as of 2026-09)
+Read one X post and return it as Markdown, with everything it carries, including the author's thread,
+the notable replies, a quoted post, the images and video, and what its links point at. Say plainly what
+you could not read and why, and never report an empty read as an empty post. Read only, so never
+post, reply, like or change anything on the account.
+
+A plain web fetch gets **HTTP 402** on `x.com`
 because X gates anonymous reads, so this goes through a **browser-automation tool driving a profile
 that is signed in to X**.
 
@@ -22,13 +27,6 @@ that is signed in to X**.
 quote-tweet, a screenshot with the real content in its pixels, or a bare link to somebody else's repo.
 Steps 1–8 get the post; the link recipes get the material it points at, which is usually where the
 content actually lives.
-
-Length verdict (§2): 2026-11-14 — ~430 lines, under the 500-line threshold. Depth lives in
-`references/` (X-native mechanics, browser-instrument traps, post-specific link recipes, the
-conditional dives, native video), per-host recipes for non-X sites live in `fetch-web-sources`, and the three
-deterministic jobs in `scripts/`; what stays is the workflow and every
-branch condition, because each Step 5 ruling ends in a mid-scroll action an agent must take without
-opening a file.
 
 ## When to use
 
@@ -51,9 +49,8 @@ scroll with real input events).
   view.** On a host that defers tools, the browser tools are absent until you load them, and that
   looks exactly like a host without a browser. Load them, then ask the host which browsers are
   connected. Take the no-browser branch only if that list is empty or the one connected browser
-  will not drive. Measured on one host (30.11.2026): three runs went straight to the public
-  endpoints and reported "replies not collected: no logged-in browser". An hour earlier, on the
-  same host, another run had driven a connected, signed-in browser through X.
+  will not drive. Skipping the check sends a run straight to the public endpoints, and it reports
+  "replies not collected: no logged-in browser" on a host with a connected, signed-in browser.
 - **No browser at all** → with a shell and Bun you can still read one public post (a shell without
   Bun: `curl` the two endpoints in the web-fetch branch below):
   `bun run "SKILLDIR/scripts/x-post.ts" "<URL or id>"` (SKILLDIR is the folder this SKILL.md was
@@ -77,8 +74,7 @@ scroll with real input events).
   thread comes from Step 5.
 - **Verify the login with a positive probe**: the profile link `[data-testid="AppTabBar_Profile_Link"]`
   (its `href` is the signed-in handle), or the `unlike` / `removeBookmark` testids that only a signed-in
-  session renders. Some selectors that look like login tests don't exist on every X build (verified as
-  of 2026-09) — don't conclude "logged out" from one missing element.
+  session renders. Some selectors that look like login tests don't exist on every X build — don't conclude "logged out" from one missing element.
 - **An empty X search is a claim about the search until a control agrees**: before writing "the author
   posted no self-thread", run a bare `from:<handle>&f=live` search as a positive control; if that is
   empty too, report "X search returned nothing, control included", and record the login probe's result.
@@ -148,7 +144,7 @@ this run opened, at the end (Step 8's last item) — including on a run that sto
 
 X lazy-loads the post. A navigate that reports success is not proof you are on the page: re-read the
 URL first. Then poll for an `article` element **for at least 60 s** before giving up — a status
-page has mounted at ~16 s in one run and ~40–50 s in another, so a shorter budget reports a login wall
+page mounts anywhere from ~16 s to ~40–50 s, so a shorter budget reports a login wall
 that isn't there. `n=0` in the first seconds is normal. The cheap readiness signal is the **tab title**,
 which flips to the post's text the moment the article mounts. Only after 60 s fall back to the
 login-wall branch (Edge cases) — and only once the positive login probe (Capability note) has failed.
@@ -230,9 +226,8 @@ run all of Step 5.
      opposite directions. Treat disagreement as a signal; convergence is "the count stopped growing".
 3. **Run conversation search after the page read — always.**
    `https://x.com/search?q=from%3A<handle>%20conversation_id%3A<root id>&f=live` lists the author's
-   self-replies, and the artifact a reader is after (the repo, the prompt, the link) sat there,
-   invisible on the status page, in all five measured cases (`references/x-native.md`; five posts,
-   not a guarantee for the next one). Drop `from:` to
+   self-replies, and the artifact a reader is after (the repo, the prompt, the link) usually sits there,
+   invisible on the status page (`references/x-native.md`; usually, not a guarantee). Drop `from:` to
    reach everyone's replies — also the way out when the timeline never mounts (positive reply count,
    one article and a spinner after ~60–90 s and one reload). Do 3–4 scroll passes once it mounts,
    with the same real-input scroll and ~6 s wait as 5.2. **Empty result** → run the bare
@@ -242,8 +237,7 @@ run all of Step 5.
    `conversation_id:` search with overlapping `since_time:` / `until_time:` windows sized to how the
    replies arrived (hours wide for replies; seconds wide for a burst-posted self-thread), accumulate in
    `sessionStorage`, open clipped posts before each pass (the testid click in 5.2), and stop after three consecutive quiet windows.
-   Report "read N of M replies", never "read the thread". (Measured windows and counts:
-   `references/x-native.md`.)
+   Report "read N of M replies", never "read the thread". (Window sizes: `references/x-native.md`.)
 5. **Self-thread** — every reply by the root author; treat it as the post's continuation (it usually
    carries the caveats, docs links and "how it works"). **A demo or claim whose self-thread is thin**
    → before writing "the author never explained" (and only after the bare `from:<handle>` control
@@ -358,17 +352,17 @@ post's text stops at Step 7, and items 22–24 close with that reason. Full text
 
 ## Trust the instrument — the one-line rulings
 
-Every one of these has produced a confident wrong reading; measurements in `references/browser-traps.md`:
+Every one of these produces a confident wrong reading; detail in `references/browser-traps.md`:
 
 - A **resize that reports success** may change nothing — read `innerWidth` and `innerHeight` back.
-- Page-script calls have a **~45 s cap** on some bridges (as of 2026-09) even with short sleeps; the tool may **not
+- Page-script calls have a **~45 s cap** on some bridges even with short sleeps; the tool may **not
   await** a returned Promise; a long async loop in one call can wedge the automation path — keep calls
   short and loops outside the page.
 - The bridge can **redact values** (two different messages) — a redaction is not an empty field.
 - **Collapsed `<details>` content is absent from `innerText`**, and opening them on the live DOM does
   not fix it: reparse the raw HTML.
 - **In-browser video seeking is not a substitute for the `ffmpeg` path** — on at least one host the
-  player didn't decode.
+  player does not decode.
 - A **whole browser can hang** (every call timing out, even on example.com) — test a second site before
   blaming X; a second connected browser may still work.
 
@@ -424,7 +418,7 @@ be a false one.
 ## Bundled resources
 
 - `references/x-native.md` — X Articles, the reply counter and engagement testids, an old post with new
-  replies, self-thread / conversation search with measured windows, the syndication endpoint
+  replies, self-thread / conversation search with its window sizes, the syndication endpoint
   (`tweet-result`, `note_tweet`, `api.fxtwitter.com`). Read when Steps 3–6 branch there.
 - `references/native-video.md` — pulling an X-native video's mp4, frame sampling, subtitle bands, audio
   checks, transcription, and the measurements for a motion or music-sync claim. Read when a post
@@ -432,9 +426,8 @@ be a false one.
 - `references/source-recipes.md` — the post-specific link recipes (a screenshot of a
   live docs page, a launch post's HN thread). General host recipes are `fetch-web-sources`'s.
 - `references/conditional-dives.md` — the retelling, corpus and solved-problem dives in full.
-- `references/browser-traps.md` — the measurements behind *Trust the instrument*.
-- `references/trigger-tests.md` — the prompts that should and should not load this skill, and the run
-  record. Read when you change the description.
+- `references/browser-traps.md` — the detail behind *Trust the instrument*.
+- `references/trigger-tests.md` — the prompts that should and should not load this skill. Read when you change the description.
 - `scripts/x-post.ts` — one public post as Markdown with no browser (syndication + fxtwitter, the
   endpoint traps handled). Exit 1 = not found / protected, 2 = unreadable.
 - `scripts/x-article.ts` — an X Article as Markdown with figures in place (fxtwitter, no browser).

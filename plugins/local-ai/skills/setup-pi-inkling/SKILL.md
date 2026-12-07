@@ -6,12 +6,14 @@ disable-model-invocation: true
 
 # Run pi on a local model (Inkling-2-Mini + pi adapter, llama.cpp)
 
+Get the pi coding agent working against a model served from this machine, and prove it rather than assume it. Done means the server is shown to serve the intended model file with its adapter applied, pi's configuration is shown to point at that server, and one pi task has changed a file on disk through it. Never serve a file whose size or hash does not match, never stop or restart a server you did not start, and leave nothing running that the user did not ask for.
+
 Three pieces make the stack: **llama.cpp** serves the model on localhost, the **pi-adapted LoRA**
 (an adapter trained with reinforcement learning inside pi, published by harness-hub) sits on top
 of the Inkling-2-Mini base weights, and **pi** talks to the server through its chat-completions
-API. Every macOS command below was run on 2026-12-04 or 2026-12-05 with llama.cpp 1.1.0 (build
-12774) and pi 1.7.0 on Apple silicon. Linux and other GPUs take the same `llama-server` and `pi`
-commands, but nothing here was exercised there: say so when you report on another platform.
+API. The macOS commands below are for llama.cpp 1.1.0 (build 12774) and pi 1.7.0 on Apple
+silicon. Linux and other GPUs take the same `llama-server` and `pi` commands, but nothing here
+was exercised there: say so when you report on another platform.
 
 **Done means:** the bundled check prints `OK` for the server and for pi's config (without bun:
 the by-hand reads of `references/measurements.md` §3 all match), one pi task
@@ -120,13 +122,13 @@ another directory when the weights will live outside the home volume. On Linux r
 three numbers with `free -g` (the `available` column) and `df -h`. If the shell refuses these
 reads (a sandbox may), ask the user to run them and paste the output.
 
-Inkling-2-Mini needs its file size plus about 4.5 GB of free memory at a 65536 context (measured:
-the 17.6 GB file held 20.2 GB resident). **That margin is this model's**: the context cache
+Inkling-2-Mini needs its file size plus about 4.5 GB of free memory at a 65536 context
+(the 17.6 GB file holds 20.2 GB resident). **That margin is this model's**: the context cache
 depends on the architecture, so do not apply it to another model.
 
 | `BASE` | Size | Free memory needed | Machine | Why pick it |
 | --- | --- | --- | --- | --- |
-| `Inkling-2-Mini-IQ4_NL.gguf` | 17.6 GB | about 22 GB | 32 GB RAM or more (measured on 36 GB; 32 GB not run) | the only one that fits a 32–36 GB machine |
+| `Inkling-2-Mini-IQ4_NL.gguf` | 17.6 GB | about 22 GB | 32 GB RAM or more (run on 36 GB; 32 GB not run) | the only one that fits a 32–36 GB machine |
 | `Inkling-2-Mini-Q8_0.gguf` | 27.8 GB | about 32 GB | 48 GB RAM or more | closer to the weights the adapter was trained on (its card's default) |
 
 The free-memory column is the rule; the machine column is where that much is usually free.
@@ -218,8 +220,8 @@ shasum -a 256 "$M/$BASE" "$M/Inkling-2-Mini-pi-adapted-lora-F16.gguf"
 - **Files that were already there get the same verification.** Never serve a file whose size or
   hash does not match, and close item 5 only with both files' verdicts written down.
 
-Pins, sizes and hashes were read from Hugging Face on 2026-12-04. The adapter and the IQ4_NL file
-were downloaded, hashed and served; the Q8_0 row was read, not downloaded. To take a newer
+Pins, sizes and hashes are the ones Hugging Face lists for these revisions. The adapter and the
+IQ4_NL file were downloaded, hashed and served; the Q8_0 row was read, not downloaded. To take a newer
 upload, read the repository's current commit, the file's size and its SHA-256 from Hugging Face
 and replace all three together.
 
@@ -418,7 +420,7 @@ grep 'eval time' "$M/run/llama-$P.log"
 The `prompt eval time` line with the most tokens is the cold prompt read; the plain `eval time`
 lines are generation.
 
-📖 `references/measurements.md` has the dated measurements from one 36 GB Apple-silicon laptop and
+📖 `references/measurements.md` has the measurements from one 36 GB Apple-silicon laptop and
 what they do not establish. Read it when someone asks why it is slow, whether a speed-up flag
 helps, or what the idle sleep frees.
 
@@ -521,13 +523,9 @@ in this skill carries over to it.
 
 - **`scripts/check-local-stack.ts`** — the read-only check of §4–§6. `--help` lists every option
   and exit code.
-- **`references/measurements.md`** — the dated speed, prompt-cost, idle-sleep and
+- **`references/measurements.md`** — the speed, prompt-cost, idle-sleep and
   speculative-decoding measurements with their limits, what pi sends, and the by-hand version of
   the check. Read it for a "why is it slow" or "is X worth enabling" question, or when bun is
   absent.
-- **`references/baseline-runs.md`** — what the skill changed against the bare model on three task
-  prompts. Read it before a large change to the body, and re-run the prompts after it.
-
-Length verdict (§2): 2026-12-06 — 533 lines. A workflow skill: §1–§9, *When it goes wrong* and
-*Another GGUF model* each keep their commands, exit-code table and safeguards inline, because the
-agent acts on them at that step; the measurements and the by-hand check are in `references/`.
+- **`references/task-prompts.md`** — three task prompts with what the skill should add over the
+  bare model. Re-run them after a large change to the body.

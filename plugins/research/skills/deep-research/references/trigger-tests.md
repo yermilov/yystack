@@ -5,8 +5,8 @@
 > host's own single-agent research, a quick lookup, a code second opinion, and the sibling research
 > skills (`watch-video`, `read-twitter`, `fetch-web-sources`, `link-rot-checker`).
 
-Run each prompt in a fresh session with the marketplace installed, and record whether this skill
-loads. A prompt passes when the result matches the column it is in. Record each run below.
+Run each prompt in a fresh session with the marketplace installed, and note whether this skill
+loads. A prompt passes when the result matches the column it is in.
 
 **How to run it.** A fresh `claude -p` per prompt from an empty directory, with `--plugin-dir` on the
 working tree, `--max-turns 2` (the first turn is often a lookup, not the routing decision), MCP servers
@@ -18,38 +18,16 @@ description. "Fired" = a `Skill` call naming this skill.
 
 **On Codex** there is no per-run plugin directory, so a run measures the INSTALLED copy: run the
 same prompts in fresh Codex sessions only once the installed copy carries this exact description
-(diff it against the working tree first), with a signed-in browser available to it, and record the
-row with host `Codex`. Until such a row exists, Codex routing is unverified.
+(diff it against the working tree first), with a signed-in browser available to it. A Claude Code
+run says nothing about Codex routing.
 
-**Runs:**
+## Task prompt
 
-| Date | Host · model | Browser visible | Description | Fired | Silent | Note |
-| --- | --- | --- | --- | --- | --- | --- |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | no | previous | 5/10 | 10/10 | misses said "this session has no browser"; confounded |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | no | current | 4/10 | 10/10 | same confound |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | yes | previous | 10/10 | 10/10 | |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | yes | current (shipped) | 10/10 | 10/10 | ran with `<id>`/`<user>` placeholders in two should-not rows |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | yes | current | — | 2/2 | only the two rows whose placeholders were replaced, full environment; `watch-video` and `read-twitter` fired, as their column says |
-
-What these runs do not establish: Codex routing (not run), other models, repeat stability (each
-prompt ran once per row), or behaviour beyond the routing decision (no council was run).
-
-## With-skill vs baseline (2026-11-14, Claude Code)
-
-One run of "have several AIs debate whether we should rewrite the backend in Rust" with the
-browser visible: the skill loaded on the first turn and registered all of its Step-0 items (14 at that
-commit; the list has 15 now, and this run was not repeated on it) before any browser call. The baseline is confounded: it ran without a visible browser rather than with the skill
-disallowed. There, with no skill loaded, the same prompt got one model arguing
-four positions itself, labelled as such, with no outside model consulted. Not established: a full
-council run end to end (that spends the user's paid quotas, so it was not done for a test).
-
-Clean baseline, 2026-11-14 (Claude Code · claude-fable-5-2, browser visible, the skill tool
-disallowed, `--max-turns 4`): the same prompt never checked for a browser and never mentioned
-ChatGPT or Gemini; it said it had no way to reach other AIs and argued both sides itself, labelled
-as one model. So the measured difference is in routing and setup: with the skill, the run loaded it
-and registered its council steps; without it, the run never considered outside models. Not
-established: that the skill then checks the browser or convenes the models (the with-skill run
-stopped before any browser call), the with-skill side on this exact setup, repeat stability.
+"have several AIs debate whether we should rewrite the backend in Rust", with a browser visible.
+Expected with the skill: it loads on the first turn and registers every Step-0 item before any
+browser call. Expected without it (the skill tool disallowed): the run never considers outside
+models and argues both sides itself as one model. Do not run a full council as a test: it spends the
+user's paid quotas.
 
 ## Should fire
 

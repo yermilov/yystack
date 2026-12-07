@@ -1,7 +1,7 @@
 # Manifest templates — the depth behind plugin-dev §2–§3
 
 Read this when you create a marketplace or a plugin from scratch, or when a host rejects a manifest.
-Field sets verified as of 2026-11 against Claude Code and Codex; hosts add fields over time, so when a
+These are the field sets Claude Code and Codex accept; hosts add fields over time, so when a
 host's validator complains about something not shown here, trust the validator and update this file.
 
 ## Claude marketplace — `.claude-plugin/marketplace.json`
@@ -67,7 +67,7 @@ host's validator complains about something not shown here, trust the validator a
 ## Skill — `agents/openai.yaml` (Codex, optional)
 
 Beside a skill's `SKILL.md`, only when you need one of these (shape as Codex's own bundled skills
-ship it, checked 2026-11):
+ship it):
 
 ```yaml
 interface:

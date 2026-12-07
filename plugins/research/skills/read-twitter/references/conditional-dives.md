@@ -2,7 +2,7 @@
 
 The full text behind SKILL.md's «Three conditional dives — when the linked material changes what
 "read" means». The body keeps the rulings and the scope gate (a research brief only); this file keeps
-the procedure, one line of evidence per rule, and the primary-text channels. Read the section for the
+the procedure, the reason for each rule, and the primary-text channels. Read the section for the
 dive you are in.
 
 ## When the linked material is itself a RETELLING, not a primary source
@@ -12,12 +12,11 @@ documents (a journalist's recap of two technical reports, a thread summarising a
 that write-up's numbers, quotes and framing in one voice, attributed to whichever primary document it
 was mostly about, is a repeatable failure.
 
-**Evidence (2026-08-31):** a dive into a journalist's retelling of three primary reports merged them
-into one voice attributed to the subject company. A later check against the primaries found four
-errors from that one cause: a narrative frame that was the journalist's own; a safeguard attributed
-to a private brief that was in fact public; a percentage credited to the wrong report and compared
-against a figure measuring a different metric; and six figures signed as the company's that belonged
-to a third party's report.
+**What merging costs:** a report that puts a journalist's retelling of several primary reports into
+one voice attributed to the subject company makes four kinds of error from that one cause: a
+narrative frame that is the journalist's own; a safeguard attributed to a private brief that is in
+fact public; a percentage credited to the wrong report and compared against a figure measuring a
+different metric; and figures signed as the company's that belong to a third party's report.
 
 **So, when the material behind the link retells other primary documents:**
 1. Before writing the report, list the primary documents the retelling draws on.
@@ -41,9 +40,8 @@ gives you the examples its authors chose, so the strongest thing an excerpt-only
 `download` / `data` page on the source site, take the `.jsonl.gz` / `.zip`, and grep the whole thing
 in the shell.
 
-**Evidence (2026-09-06):** on one public wiki-style dataset, an excerpt-only pass could not rule out a
-counter-example among ~14.6k revisions; the full dump turned the anecdote into a measurement (zero
-occurrences of the relevant terms in agent-written text). Three mechanics separate a measurement from
+An excerpt-only pass cannot rule out a counter-example among thousands of revisions; the full dump
+turns the anecdote into a measurement. Three mechanics separate a measurement from
 a number that merely looks like one:
 
 - **Wiki-style pages are APPEND-ONLY**, so diff each revision against the previous one and search only
@@ -68,9 +66,8 @@ chance looks like: for an indexed decode (a cipher, a book code), the same indic
 source map; for other claims the domain's equivalent (a held-out split, a random baseline). Say which
 control you used.
 
-**Evidence (2026-09-17):** on one «a model decoded this cipher» post, line 1 of the claimed decode
-scored 32/32 on the right source text against ~2.8/32 under a shuffled control, and line 2 scored
-29/32 with two positions unexplained. Report a partial replication as partial: neither number means
+**Example:** line 1 of a claimed decode scores 32/32 on the right source text against ~2.8/32 under
+a shuffled control, and line 2 scores 29/32 with two positions unexplained. Report a partial replication as partial: neither number means
 anything alone, and "solved" is not a per-line score.
 
 **Scope and feasibility gate.** Only on a research brief ("research this", "is this true?") — a
@@ -83,10 +80,10 @@ the announcement as verified. Keep a small reproducible script (fetch the source
 ### The source text you re-run on must be the one the claim used
 
 A decode that fails on one edition and succeeds on another is a fact about which text you loaded, not
-about the claim. For an early-modern printed source the edition is load-bearing: in the case above, a
-public refutation tested a different edition from the one the claim cited, both were internally
-correct, and the two editions turned out to carry the same sections reordered and reworded, so every
-word index shifted. An OCR of the cited edition also disagreed with modern transcriptions on one
+about the claim. For an early-modern printed source the edition is load-bearing: a
+public refutation can test a different edition from the one the claim cites, both internally
+correct, when the two editions carry the same sections reordered and reworded, so every
+word index shifts. An OCR of the cited edition can also disagree with modern transcriptions on a
 digit — a transcription is a further witness, not a copy.
 
 **So: before concluding a claimed solve is wrong, confirm you loaded the edition the claim cites** —
@@ -94,7 +91,6 @@ and name it (shelfmark, catalogue id, archive id) beside every score you report.
 
 ### Primary-text channels that work with plain `curl`
 
-Measured 2026-09-17 on a cloud-sandbox host:
 - **EEBO-TCP** (early English printed books): `raw.githubusercontent.com/textcreationpartnership/<ID>/master/<ID>.xml`
   — clean TEI; numbered sections are `<div n="N" type="part">`. `<g ref="char:EOLhyphen"/>` marks a
   word split across a line break: **rejoin it before tokenising**, or every later index drifts.

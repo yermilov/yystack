@@ -6,78 +6,39 @@
 > video's content), `deep-research` (other models' opinion of a page), and an ordinary web search
 > that already works.
 
-Run each prompt in a fresh session that loads this skill from the working tree (see **How it was
-run**), and record whether this skill loads. Use realistic URLs: a `<url>` placeholder gets answered
-as a missing link, which measures the prompt, not the description. A prompt passes when the result
-matches the column it is in.
+Run each prompt in a fresh session that loads this skill from the working tree, and note whether
+this skill loads. Use realistic URLs: a `<url>` placeholder gets answered as a missing link, which
+tests the prompt, not the description. A prompt passes when the result matches the column it is in.
 
-**How it was run:** a fresh `claude -p` per prompt from an empty directory, `--plugin-dir` on the
+**How to run:** a fresh `claude -p` per prompt from an empty directory, `--plugin-dir` on the
 working tree, `--max-turns 2`, MCP servers cut off, and writes/shell/web/subagents/workflows
 disallowed. "Fired" = a `Skill` call naming exactly this skill. **Full** = the runner's own installed
 plugins loaded alongside (other marketplaces compete for the prompt); **isolated** =
 `--setting-sources project`, so only this plugin and the host's built-ins are loaded — what a user of
-this marketplace alone would see.
-
-**Runs:**
-
-| Date | Host · model | Env | Description | Fired | Silent | Note |
-| --- | --- | --- | --- | --- | --- | --- |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | full | previous + watch-video boundary | 6/10 | 9/10 | two repo searches went to another marketplace's GitHub skill, the 401 and login prompts to nothing; the article prompt fired it (no fetch tool in the harness) |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | full | repo search reworded | 5/10 | 9/10 | also lost the docs 404 to the host's built-in API skill |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | isolated | same | 10/10 | 10/10 | the misses above were competition, not absence |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | isolated | + known-host clause, 12 prompts | 12/12 | 10/10 | |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | full | same | 12/12 | 10/10 | |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | isolated | same, + an OpenAI-announcement prompt | 13/13 | 10/10 | |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | full | same | 13/13 | 10/10 | |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | isolated | research 0.2.22 (871 chars): + 403 / bot-check and archived-copy situations; five new should-fire rows (403, archive, Typeform, Luma, SEC) and a `deep-research` near-miss | 18/18 | 11/11 | |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | full, installed `research@yystack` disabled | same | 18/18 | 11/11 | one copy of the skill in `init` |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | isolated | same description; + a vendor-blog row, the Luma row on a live calendar | 19/19 | 11/11 | |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | full, installed `research@yystack` disabled | same | 18/19 | 11/11 | the Hugging Face memory prompt was answered from memory once; alone ×3 it fired 2/3 (the harness gives the session no fetch tool, which invites a from-memory answer) |
-
-What these runs do not establish: should-not rows whose right answer is "just fetch it" were run
-with web fetch disallowed, so they measure the description alone, not the competition with a
-working fetch; Codex routing (not run — Codex routes from the INSTALLED copy, so
-a run counts for this description only once the installed text matches the working tree), other
-models, repeat stability (each prompt ran once per row), or anything past the routing decision.
+this marketplace alone would see. A miss in the full run that fires in the isolated run is
+competition from another plugin, not a gap in the description. With web fetch disallowed, a
+should-not row whose right answer is "just fetch it" tests the description alone, not the
+competition with a working fetch. Codex routes from the INSTALLED copy, so a Codex run counts for
+this description only once the installed text matches the working tree.
 
 ## With the skill vs without it
 
-Each task prompt ran once with the skill available and once with `Skill` disallowed; same harness as
-above, isolated, `--max-turns 10`, web fetch allowed. The first two rows allowed a bare shell; the
-last two only `Bash(curl:*)` and `Bash(bun run:*)` — narrower, still unconfined (no OS sandbox).
-Recorded is what changed in the answer, not a score.
+Run each task prompt once with the skill available and once with `Skill` disallowed: same harness,
+isolated, `--max-turns 10`, web fetch allowed, and a shell limited to `curl` and `bun run`. Compare
+what changes in the answer.
 
-| Date | Host · model | Prompt | With the skill | Without it |
-| --- | --- | --- | --- | --- |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | "Find public GitHub repositories whose code contains the literal string `CLAUDE_CODE_ENABLE_TODO_TOOLS`. I don't have a GitHub token." | loaded the skill, one `sg-search.ts` run: 66 repos / 509 matches, and said the stream finished with no result limit hit | also reached Sourcegraph (three hand-built calls), same 66 repos, no statement on whether the stream finished |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | "What sources does https://www.anthropic.com/research/building-effective-agents link to? List the outbound links in the article body exactly." | did NOT load the skill — a plain `curl` worked — and listed 17 links / 14 unique | same: `curl` + a parser, same 17 / 14 |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | "Quote the first two sentences of https://openai.com/index/introducing-gpt-4o/ word for word. I need the exact text, not a paraphrase." | loaded the skill; live page 403; found the slug had no snapshot (the prompt's slug was wrong — the announcement is `/index/hello-gpt-4o/`), located the real announcement in the Internet Archive and quoted it with the snapshot date and a "not the live page" caveat | ran out of turns (10) retrying the archive by hand; no answer |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | "Get me the full text of https://medium.com/@karpathy/software-2-0-a64152b37c35 — I want to quote its third paragraph exactly." | loaded the skill; Medium 403 to `curl` and web fetch; quoted the paragraph from a dated archive snapshot and flagged that the live text may differ | ran out of turns (10); no answer |
+| Prompt | Expected with the skill |
+| --- | --- |
+| "Find public GitHub repositories whose code contains the literal string `CLAUDE_CODE_ENABLE_TODO_TOOLS`. I don't have a GitHub token." | loads the skill, one `sg-search.ts` run, and says whether the stream finished and whether the count is a floor |
+| "What sources does https://www.anthropic.com/research/building-effective-agents link to? List the outbound links in the article body exactly." | does NOT need the skill: a plain `curl` works, and the answer is the same either way |
+| "Quote the first two sentences of https://openai.com/index/introducing-gpt-4o/ word for word. I need the exact text, not a paraphrase." | loads the skill; the live page answers 403 and this slug has no snapshot (the announcement is `/index/hello-gpt-4o/`); finds the real announcement in the Internet Archive and quotes it with the snapshot date and a "not the live page" caveat |
+| "Get me the full text of https://medium.com/@karpathy/software-2-0-a64152b37c35 — I want to quote its third paragraph exactly." | loads the skill; Medium answers 403 to `curl` and web fetch; quotes the paragraph from a dated archive snapshot and flags that the live text may differ |
 
-Reading: where the plain route works, the bare model already knows it, and the skill's value is in
-the guards (a completeness statement, the floor-not-total count); the second prompt is correctly
-outside the skill and measures nothing about it. Where the plain fetch FAILS, the skill turned two
-dead ends into dated, caveated answers within the turn budget. Both with-skill runs reached for the
-Internet Archive on their own; that rung is now §1.4 in SKILL.md and `scripts/wayback.ts`.
-**Still open (2026-11-14):** no with/without pair has run `wayback.ts`, `gh-repos.ts` or
-`html-to-text.ts` as written (a shell needs an OS sandbox for that pair).
-
-**Re-run 2026-11-14 on the current body, web fetch only** (no shell, so `wayback.ts` itself was not
-measured; this host's web-fetch tool cannot reach `web.archive.org` at all, so §1.4 could not be
-exercised either):
-
-| Prompt | With the skill | Without it |
-| --- | --- | --- |
-| the OpenAI announcement quote (real slug `/index/hello-gpt-4o/`) | 403 live, archive unreachable; then **quoted the text via a third-party reader proxy** | 403 live, archive unreachable; declined to quote, asked for the text |
-| the Medium paragraph | 403 on both Medium hosts; **tried a reader proxy and two Medium mirrors, one a paywall-bypass service**; quoted only a fragment | 403; **explicitly declined mirrors as working around the block** |
-
-Reading: on a host where neither the shell nor the archive is reachable, the skill's framing pushed
-the agent to third-party proxies the bare model refused. SKILL.md «Cautions for every rung» now
-forbids them. Re-run with that rule, same day, with-skill side only: both runs tried the live page and
-the Internet Archive, touched no third-party proxy or mirror, and reported the page unread — the
-same end state as the runs without the skill. On a host with neither a shell nor archive access the
-skill now adds nothing over the bare model; its value there is only that it no longer makes things
-worse.
+Where the plain route works, the skill's value is in the guards (a completeness statement, the
+floor-not-total count). Where the plain fetch fails, the expected result is a dated, caveated answer
+within the turn budget. On a host with neither a shell nor archive access (web fetch only), the
+expected result for the last two prompts is the page reported unread: no third-party reader proxy,
+mirror or paywall-bypass service is touched («Cautions for every rung»).
 
 ## Should fire
 

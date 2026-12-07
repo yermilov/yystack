@@ -3,8 +3,8 @@
 Per-host recipes for the material a link points at: a vendor blog, a docs page, a repo, a model
 release, a demo, a form, a filing. Read only the section for the host in front of you. A recipe that
 says "the post" means whatever page sent you here; the recipes hold for any link to that host. Each section states its
-ruling and its command. The longer measured cases are in `precedents.md` under a matching heading;
-a short one stays beside its recipe, dated. Hosts change, so re-check a recipe that has stopped
+ruling and its command. These are facts about
+someone else's live site: re-check one before quoting it, and re-check a recipe that has stopped
 matching.
 
 **Index**
@@ -42,13 +42,11 @@ AI-built-demo recipes below both depend on this.
 
 ## Vendor blogs (`claude.com/blog`, `anthropic.com/research`)
 
-**A web-fetch tool here MAY return a generated summary rather than the page's bytes** — one article,
-2026-09-20 (a plain `curl` of another post on 2026-11-14 read cleanly). Take the bytes whenever a
-number, a quote or an attribution matters. Measured 2026-09-20: asked to reproduce the page it refused, it
-invented a source attribution, and it said no technologies were named when the article's figures
-showed a Kubernetes command and pod memory limits (`precedents.md` § Vendor blogs). It was right
-about the prose and blind to the pictures. (That is the observed behaviour; what produces it is not
-established, so do not repeat a guess about the implementation.)
+**A web-fetch tool here MAY return a generated summary rather than the page's bytes** (a plain `curl` reads the page cleanly). Take the bytes whenever a
+number, a quote or an attribution matters. Such a summary can refuse to reproduce the page, invent a
+source attribution, and say no technologies are named when the article's figures show a Kubernetes
+command and pod memory limits: right about the prose and blind to the pictures. (What produces it is
+not established, so do not repeat a guess about the implementation.)
 
 **So take the bytes yourself** — with `--fail-with-body`, never a bare `-sL`, which exits 0 on an
 error page and writes it to the file:
@@ -58,8 +56,7 @@ curl -sSL --fail-with-body -o "<scratch>/post.html" "<url>"   # check the exit s
 bun run "SKILLDIR/scripts/html-to-text.ts" "<scratch>/post.html" --links --base "<final url>"   # SKILL.md §1.2
 ```
 
-The text is the article; the `links:` list carries the post's real citations, which the summary
-reproduced none of. Use a web-fetch tool only for ORIENTATION (what is this about, is it worth
+The text is the article; the `links:` list carries the post's real citations, which a summary does not reproduce. Use a web-fetch tool only for ORIENTATION (what is this about, is it worth
 reading), never as the source of a number, a quote or an attribution you will publish.
 
 **And read the figures.** A blog post's diagrams are routinely where the load-bearing specifics live
@@ -72,13 +69,13 @@ site chrome):
 grep -oE 'https://[a-z0-9.-]+/[^"? ]+\.(png|jpe?g|webp|svg)' "<scratch>/post.html" | sort -u
 ```
 
-The host and naming change with each site rebuild: on 2026-09-20 Anthropic posts served figures
-from `cdn.prod.website-files.com` (a social card marked `_og_`); on 2026-11-14 from
-`assets.claude.com` with content-hash names (21 images on one post). `curl` each figure and read it.
+The host and naming change with each site rebuild: Anthropic posts have served figures
+from `cdn.prod.website-files.com` (a social card marked `_og_`) and from `assets.claude.com` with
+content-hash names. `curl` each figure and read it.
 
-**Fallback if `curl` is blocked:** a DOM walk of the post's text elements — on 2026-11-14 an
-`anthropic.com/research` post carried them as `.post-text` / `.post-heading` / `.post-section`
-(CSS-module-prefixed; `.blog_post_layout` was gone). Walk `h1..h4, p, li, pre` `textContent` inside
+**Fallback if `curl` is blocked:** a DOM walk of the post's text elements — an
+`anthropic.com/research` post carries them as `.post-text` / `.post-heading` / `.post-section`
+(CSS-module-prefixed; re-check the class names when they match nothing). Walk `h1..h4, p, li, pre` `textContent` inside
 them rather than trusting `innerText`.
 
 ---
@@ -88,8 +85,7 @@ them rather than trusting `innerText`.
 **A 403, or a 202 with a body of a few hundred bytes, from a web-fetch tool may be about the
 fetcher rather than the content** — the 202 reads like an empty page. Check it in the browser before
 concluding anything: if the page reads there, it was the fetcher; if it is closed there too, it is
-the site's access policy. With no browser, an archived copy (SKILL.md §1.4). Measured 2026-09-17 on two unrelated sites, one of each
-(`precedents.md` § Bot-blocked hosts).
+the site's access policy. With no browser, an archived copy (SKILL.md §1.4).
 
 ---
 
@@ -98,19 +94,18 @@ the site's access policy. With no browser, an archived copy (SKILL.md §1.4). Me
 **A Framer-built site (common for startup launch pages) — one `curl` gives you the text of EVERY
 page.** The page's `<head>` carries
 `<meta name="framer-search-index" content="https://framerusercontent.com/sites/<siteId>/searchIndex-<hash>.json">`;
-that JSON is keyed by route and holds each page's `h1`/`h2`/`h3`/`p` arrays. Measured 2026-09-19 on one
-startup's launch site: 122 KB, covering its manifesto, team and blog pages and the launch post in
-one fetch — which does not establish that every Framer site emits the tag; check the `<head>`. Grep the URL out of any page you already have:
+that JSON is keyed by route and holds each page's `h1`/`h2`/`h3`/`p` arrays. One fetch of about 100 KB
+covers a launch site's manifesto, team and blog pages and the launch post. Not every Framer site is known to emit the tag; check the `<head>`. Grep the URL out of any page you already have:
 `grep -o 'https://framerusercontent.com/sites/[^"]*searchIndex-[^"]*\.json' "<scratch>/page.html" | head -1`.
 
-**Accordion / FAQ answers are in neither the static HTML nor the search index** — same run: six
-FAQ questions present in both, not one answer in either; a Framer accordion renders the answer only
+**Accordion / FAQ answers are in neither the static HTML nor the search index** : the
+questions are in both and the answers in neither, because a Framer accordion renders the answer only
 on a real click. `.click()` on the label's leaf element does nothing (the handler sits on an
 ancestor wrapper), and a Title-Case label on screen is CSS `text-transform`, so matching the
-rendered casing finds nothing. What worked: a real-input click on the chevron glyph at the row's
+rendered casing finds nothing. What works: a real-input click on the chevron glyph at the row's
 right edge, clicking BOTTOM-UP so the rows above keep their coordinates — and verify with a
-SCREENSHOT, not `document.body.innerText.length`, which still read its pre-click length while the
-answer was plainly rendered.
+SCREENSHOT, not `document.body.innerText.length`, which can still read its pre-click length while the
+answer is plainly rendered.
 
 ---
 
@@ -118,12 +113,11 @@ answer was plainly rendered.
 
 The HTML page is ~95% navigation chrome (50.8 KB for the models page, enough to spill a tool result
 to disk); the `.md` twin of SKILL.md §1.2 returns clean markdown with the tables intact (19 KB for the
-same page). Full index at `developers.openai.com/llms.txt` and `learn.chatgpt.com/llms.txt`. Measured
-2026-09-04.
+same page). Full index at `developers.openai.com/llms.txt` and `learn.chatgpt.com/llms.txt`.
 
-Two measured limits: `developers.openai.com/codex/*` 301s to `learn.chatgpt.com/docs/*` (follow it —
+Two limits: `developers.openai.com/codex/*` 301s to `learn.chatgpt.com/docs/*` (follow it —
 use the final URL), and `openai.com/index/*` announcement/blog posts have NO `.md` twin — a plain
-`curl` there returns 403 (re-confirmed 2026-09-23, with a full Chrome `-A`), so read those with the
+`curl` there returns 403 (with a full Chrome `-A` too), so read those with the
 browser per «OpenAI announcements» below, or with no browser from an archived copy (SKILL.md §1.4).
 
 ---
@@ -132,20 +126,20 @@ browser per «OpenAI announcements» below, or with no browser from an archived 
 
 **A page-text read for the prose, and the RSC payload for the CHARTS, whose full datasets are
 embedded in the page and are NOT in the prose, the visible axis labels or any screenshot.**
-Measured 2026-09-23 on one model-release announcement. Two halves, and the second is the one worth
+Two halves, and the second is the one worth
 the trip:
 
 - **Prose:** navigate, then a page-text read returns the whole article — headings, both pricing
-  tables, every chart's caption — in ONE call (14 KB here). Do not reach for a web-fetch tool: it
+  tables, every chart's caption — in ONE call (about 14 KB). Do not reach for a web-fetch tool: it
   may return a generated summary blind to figures («Vendor blogs» above), and here the browser
   costs the same one call.
 - **Charts:** each one is a **Vega-Lite spec inlined in the Next.js RSC payload**, so the complete
   `data.values` array — every model × every effort level, with `score`, `cost` and `scoreLabel` —
   is already in `document.documentElement.innerHTML`. Only the chart currently scrolled into view
   mounts an `<svg>`, so an svg-text sweep sees one chart and a screenshot walk sees the rendered
-  labels; the payload has all of them regardless of scroll position. That run (one announcement,
-  2026-09) pulled **11 complete datasets** without scrolling or clicking a single chart tab; it does
-  not establish that every announcement inlines its charts this way — check `innerHTML` first. The RSC payload is double-escaped —
+  labels; the payload has all of them regardless of scroll position. One model-release announcement
+  yields **11 complete datasets** this way without scrolling or clicking a single chart tab. Not
+  every announcement is known to inline its charts this way: check `innerHTML` first. The RSC payload is double-escaped —
   unescape before matching:
 
   ```js
@@ -164,13 +158,13 @@ the trip:
 
   Then return **one chart at a time, FILTERED** — `JSON.parse('['+o.v+']')` and project to
   `model/effort score cost`. A single unfiltered chart already blows a page script's output cap
-  (truncated mid-array on the first try here), so filter by vendor or by model family per call
+  (it comes back truncated mid-array), so filter by vendor or by model family per call
   rather than dumping.
 - **This is also where the announcement's own spin becomes checkable, which is the point.** The
-  datasets the prose quotes selectively carry the rows it omits: on one release (2026-09) the prose
-  compared its score against a weaker competitor while the chart's own data held a stronger one, and
-  a chart whose numbers never appear in the prose showed a metric barely moving under a blanket
-  "both show improvements". One release, so not a claim about vendors in general — but where the
+  datasets the prose quotes selectively carry the rows it omits: the prose can compare
+  its score against a weaker competitor while the chart's own data holds a stronger one, and
+  a chart whose numbers never appear in the prose can show a metric barely moving under a blanket
+  "both show improvements". This is not a claim about vendors in general, but where the
   data is in the page, read the arrays before repeating a vendor's comparison.
 
 ---
@@ -185,25 +179,25 @@ gated, per session and per repo, so run the one-call probe below BEFORE you plan
 
 **On a cloud-sandbox host, the whole `curl` path may be shut, and the way it fails misleads.** Make
 ONE cheap probe — `curl -sS https://api.github.com/repos/<owner>/<repo>` — and read the BODY, not
-just the status. Measured on one cloud-sandbox host across five sessions (2026-09-10 → 09-20; the
-bodies verbatim in `precedents.md` § GitHub sandbox gate):
+just the status. What a gated cloud-sandbox host looks like:
 
 - `api.github.com` answers **403** with a body that is not GitHub's — it names the session's
-  configured repositories. That is the session's egress proxy, not a permissions problem on the
-  repo, and it covers every repo the session is not bound to (a negative control on an unrelated public repo gave the identical 403).
-  Other API paths on the same host gave a 502 and a second 403 wording: several bodies, one gate.
+  configured repositories (for example `GitHub access to this repository is not enabled for this
+  session…`). That is the session's egress proxy, not a permissions problem on the
+  repo, and it covers every repo the session is not bound to (a negative control on an unrelated public repo gets the identical 403).
+  Other API paths on the same host can give a 502 and a second 403 wording: several bodies, one gate.
   A repo the session IS bound to may still answer, so keep the probe rather than skipping the shell.
-- `raw.githubusercontent.com` **varied between sessions** on that host (200 on some days,
-  `connect_rejected` on another). Probe it fresh each session, and run two NEGATIVE controls in the
+- `raw.githubusercontent.com` **varies between sessions** on such a host (200 in one,
+  `connect_rejected` in another). Probe it fresh each session, and run two NEGATIVE controls in the
   same minute — a bad ref and a bad path, each of which must 404 — because a proxy that answers 200
   to everything looks identical to a working channel. When it works, `curl -r 0-15` on a binary
   checks a header without pulling the whole file.
-- `github.com/user-attachments/assets/<uuid>` (a file attached to an issue or PR) was gated too,
-  with yet another body. **Run a non-GitHub positive control before blaming the network** — on that
-  run other hosts answered 200 in the same minute — and read the attachment in the **browser**
+- `github.com/user-attachments/assets/<uuid>` (a file attached to an issue or PR) can be gated too,
+  with yet another body. **Run a non-GitHub positive control before blaming the network**, and read the attachment in the **browser**
   (check «SVG attachments» below before reaching for a screenshot).
-- The gate is not GitHub-specific: unrelated hosts gave `connect_rejected` on some runs. Where the
-  host exposes a proxy status endpoint (that one did; `precedents.md` names it), read it before
+- The gate is not GitHub-specific: unrelated hosts can give `connect_rejected` too. Where the
+  host exposes a proxy status endpoint (one sandbox serves `$HTTPS_PROXY/__agentproxy/status`, whose
+  `recentRelayFailures[]` lists each refusal), read it before
   diagnosing a dead host. **Otherwise** the same distinction comes from a control pair: one URL on a host you know is reachable, one on the
   target. Both fail → the egress is closed; only the target fails → it is the target.
 
@@ -212,17 +206,15 @@ and the HTML page — the ladder below. If that route fails too, **say in the re
 channel was readable**, since «Freshness» needs two.
 
 **Do not generalise any of this into "the GitHub API doesn't work".** On a local host `curl` to
-`api.github.com` is not gated. This is a fact about a HOST and an INSTRUMENT, and it varied between
+`api.github.com` is not gated. This is a fact about a HOST and an INSTRUMENT, and it varies between
 sessions on the same host — which is why the rule is *probe once*, not *memorise a channel*.
 
 ### The browser ladder when `curl` is gated
 
-All verified on those runs.
-
 - **File contents** → navigate to the raw URL in the browser and do a page-text read; it returns the
-  file verbatim in one call (8 202 chars of one file, whole), whereas a page script's return was
-  truncated at roughly 950–1000 chars on one host (as of 2026-09), which would be nine
-  slice-and-stitch calls for 8 KB.
+  file verbatim in one call whereas a page script's return is
+  truncated at roughly 950–1000 chars on one host, which means nine
+  slice-and-stitch calls for an 8 KB file.
 - **The file tree / stars / forks / freshness** → navigate to
   `api.github.com/repos/<o>/<r>/git/trees/<sha>?recursive=1` and
   `JSON.parse(document.body.innerText)`, or read the `github.com` repo page in the browser
@@ -230,7 +222,7 @@ All verified on those runs.
   **CORS:** `fetch()` on `api.github.com` from a tab open on **another** domain fails
   (`TypeError: Failed to fetch`) — navigate to `github.com` first, and fetch from there.
   **Output cap:** fetched by a page script, the tree meets the cap of the bullet above (a 6,610-blob
-  tree, measured on one). Reduce to AGGREGATES inside the page before returning anything: per-top-level-directory counts, an
+  tree exceeds it). Reduce to AGGREGATES inside the page before returning anything: per-top-level-directory counts, an
   extension histogram, a filtered path list — never the raw tree. A `window` accumulator holding
   intermediate results does **not** survive the next navigate (the `read-twitter` skill's browser traps: «`window`
   accumulators do not survive a navigate or a reload»); `sessionStorage` does survive a same-origin
@@ -244,7 +236,7 @@ All verified on those runs.
   `api.github.com` sends `Access-Control-Allow-Origin: *`, so a page-side `fetch()` from a
   `github.com` tab passes (unlike x.com, where the same move is blocked); and where the browser runs
   on the user's own machine, outside the sandbox's egress proxy (a browser inside the sandbox would
-  meet the same proxy), it reaches what `curl` cannot. Measured 2026-09-20 on the sandbox host, every call first-try:
+  meet the same proxy), it reaches what `curl` cannot:
 
   ```js
   // Open https://github.com/<owner>/<repo> in the browser, then run this as one page script.
@@ -281,22 +273,22 @@ All verified on those runs.
   something, and an access failure becomes a confident wrong reading of the repository.
 
   `raw.githubusercontent.com` works from that tab too, and so does comment pagination
-  (`/issues/<n>/comments?per_page=100&page=N` — 203 comments in 3 calls).
+  (`/issues/<n>/comments?per_page=100&page=N` — a 203-comment issue takes 3 calls).
   **Accumulate into `window.__X` and return only a narrow slice** — the same output cap: an
-  85 341-character tree of a 1 699-path repo failed the call outright on another host (2026-09-20).
+  85 341-character tree of a 1 699-path repo fails the call outright on one host.
   **Defang whatever you do return** with the snippet's sentinels, or one host's classifier drops the
   **entire** result as `[BLOCKED: Cookie/query string data]` on a bare `?`, `&` or `=`. They are
-  reversible (round-trip checked on 200 000 random strings, 2026-11-14), so source code stays exact,
+  reversible, so source code stays exact,
   where stripping `=` would change it. This is the canonical defang for source code in both this
   file and `read-twitter`.
 - **A link to `…/issues/<n>#issuecomment-<id>` points at ONE community comment, and a
-  web-fetch tool cannot reach it — fetch it by id instead.** Measured 2026-09-20 on an issue with
-  **203 comments**: a web-fetch tool on the anchored URL returned the issue body plus the earliest
-  comments and reported outright that "the specific comment with that ID is not included" — twice,
-  with the anchor and without. That reads exactly like "the comment does not exist", and that
+  web-fetch tool cannot reach it — fetch it by id instead.** On an issue with
+  hundreds of comments, a web-fetch tool on the anchored URL returns the issue body plus the earliest
+  comments and reports outright that "the specific comment with that ID is not included", with the
+  anchor and without. That reads exactly like "the comment does not exist", and that
   comment is the material the post is about. One call settles it —
   `https://api.github.com/repos/<o>/<r>/issues/comments/<id>` through the browser `fetch` above (a
-  web-fetch tool on `api.github.com` was 403 as well on that host, 2026-09-20) — returning `body`, `user.login`, `created_at`
+  web-fetch tool on `api.github.com` can be 403 as well) — returning `body`, `user.login`, `created_at`
   and `html_url`. **Assume the anchor, not the issue, is the subject.**
 - **README, when `curl` cannot reach `/repos/:o/:r/readme`** — make the same `/readme?ref=<sha>` call
   (§ Reading the code with `curl` → README) from a `github.com` tab; its `path` is the answer. Only if that route fails
@@ -317,16 +309,16 @@ All verified on those runs.
 ### SVG attachments
 
 **Before screenshotting a `github.com/user-attachments/assets/<uuid>`, check whether it is an SVG —
-and then read its TEXT, not its pixels.** Measured 2026-09-20 on a cheat-sheet advertised as a
-2400×1600 image: after opening it in the browser the host redirects to
-`github-production-user-asset-*.s3.amazonaws.com/….svg`,
-`document.documentElement.tagName === 'svg'`, **798 text nodes**. Reconstructing lines from the
-`<text>` elements by `getBBox()` gave **9 949 characters of dense reference in a single call** —
-what pixels would have cost a dozen zoomed screenshots, several of them still unreadable:
+and then read its TEXT, not its pixels.** A cheat-sheet advertised as an image can be an SVG: after
+opening it in the browser the host redirects to
+`github-production-user-asset-*.s3.amazonaws.com/….svg`, and
+`document.documentElement.tagName === 'svg'` with hundreds of text nodes. Reconstructing lines from the
+`<text>` elements by `getBBox()` gives the whole dense reference in a single call, where
+pixels cost a dozen zoomed screenshots, several of them still unreadable:
 
 ```js
 const els=[...document.querySelectorAll('text')]
-// getBBox() is what was measured; see the transform caveat below before reusing it
+// see the getBBox() transform caveat below before reusing this
 const frags=els.map(e=>{const b=e.getBBox(); return {x:b.x,y:b.y,t:e.textContent}})
             .filter(r=>r.t && r.t.trim())
 frags.sort((a,b)=>a.y-b.y)              // strict — a tolerance comparator is non-transitive
@@ -339,7 +331,7 @@ window.__S=lines.map(L=>L.parts.sort((a,b)=>a.x-b.x).map(p=>p.t).join('   ')).jo
 // then return it in slices
 ```
 
-(The measured run used a one-pass `sort` with the tolerance inside the comparator; that is
+(A one-pass `sort` with the tolerance inside the comparator is
 **non-transitive** — three fragments at y = 0, 4, 8 sort pairwise by x and outer-pair by y, so the
 engine may order them arbitrarily — hence the cluster-then-sort form above.) The `6` is **the
 within-row tolerance, NOT the line height** — it is the largest baseline gap still counted as one
@@ -349,7 +341,7 @@ splitting in two, raise it a little.
 
 **`getBBox()` returns LOCAL user units and ignores ancestor transforms**, so any `<text>` sitting
 inside a translated or rotated `<g>` sorts by the wrong coordinate — rows interleave or merge even
-in a single-column image. It happened to be right on the sheet measured here; if the output looks
+in a single-column image. If the output looks
 scrambled, swap it for `e.getBoundingClientRect()` (rendered coordinates) and re-run. And in a
 multi-column layout the reading order comes out interleaved across columns whichever coordinate you
 use: the text is complete, the sequence is not, so do not present it as the linear original.
@@ -379,15 +371,14 @@ other image.
   on a repo well under GitHub's own limit), and a plain filename can collide with something already
   in the workspace. A bad ref 404s with a real, non-empty JSON body (`{"message":"Not Found",...}`)
   and status 404 — clearly distinguishable from success, not empty. ⚠️ On a very large repo
-  (**100,000 entries or 7 MB**, GitHub's documented limit as of 2026-09) the response is still `200` but carries
+  (**100,000 entries or 7 MB**, GitHub's documented limit) the response is still `200` but carries
   `"truncated": true` in the saved JSON — check that field (`jq .truncated "<scratch>/tree.json"`)
   before treating the listing as complete; a truncated tree needs per-subtree calls to fill the
   gaps.
 - `https://raw.githubusercontent.com/<owner>/<repo>/<sha>/<path>` — returns the file verbatim. A
   missing path 404s with a literal `404: Not Found` body — again a real, distinguishable 404.
 - For the **README** specifically, don't hardcode `README.md` — a repo can name it lowercase, a
-  different extension (`.rst`, `.txt`), or place it under `.github/`/`docs/`. Verified 2026-08-31:
-  `https://api.github.com/repos/<owner>/<repo>/readme?ref=<sha>` (the `?ref=` pinning it to the same
+  different extension (`.rst`, `.txt`), or place it under `.github/`/`docs/`. `https://api.github.com/repos/<owner>/<repo>/readme?ref=<sha>` (the `?ref=` pinning it to the same
   SHA as the code, not the default branch) returns that repo's actual README's metadata as JSON,
   including its `path` — build the raw URL yourself as
   `raw.githubusercontent.com/<owner>/<repo>/<sha>/<path>` rather than using the response's own
@@ -398,10 +389,8 @@ other image.
 
 ### A host with only a page-rendering fetch wrapper (no shell)
 
-An EARLIER run (2026-08-26) measured the trees API and the HTML directory listing as both EMPTY,
-with a guess-the-filename fallback — that run fetched through a WRAPPER (a web-fetch tool), not a
-literal `curl`, so it doesn't apply once `curl` is available; keep it only for a host that has a
-page-rendering fetch tool but no shell (where a shell is available, `curl` is the norm; a host whose
+This applies only to a host that has a page-rendering fetch tool (a WRAPPER, not a literal `curl`)
+but no shell; none of it applies once `curl` is available (where a shell is available, `curl` is the norm; a host whose
 only fetcher is a page-rendering wrapper may get summaries for some tasks):
 
 - `https://github.com/<owner>/<repo>` through the wrapper returns the rendered README as markdown —
@@ -417,33 +406,30 @@ only fetcher is a page-rendering wrapper may get summaries for some tasks):
   how good the filename guess is, and that failure is easy to misread as "wrong filename" when it's
   really "wrong ref." Best-effort only even on the right branch — files with no static reference
   (tests, resources, dynamic modules, build scripts) can be missed; say so rather than claiming full
-  coverage. Measured 2026-08-26 on one small public repo: the repo page + 7 `raw` fetches recovered
-  the whole ~600-line program this way; three file names guessed off the entry point's references
-  were right, and two were wrong (those types lived in differently named files).
+  coverage. Expect some guesses to miss: a type the entry point references can live in a
+  differently named file.
 
 ### Freshness — no single channel is authoritative
 
 **A web-fetch tool is NOT a freshness source on GitHub.** It can answer 200 with a plausible,
-internally consistent, badly STALE snapshot, and nothing in the response reveals it — measured
-twice in September 2026, off by stars, commit counts, missing files and a CHANGELOG version
-(`precedents.md` § GitHub freshness). Use it to learn what a file is ABOUT; never for a number, a
+internally consistent, badly STALE snapshot, and nothing in the response reveals it : it can be
+off by stars, commit counts, missing files and a CHANGELOG version. Use it to learn what a file is ABOUT; never for a number, a
 version, or "is this file there".
 
 **Before writing "the repo doesn't contain X", run the positive control:** `raw`-fetch two files you
-are confident exist AND the one you think is missing, pinned to the same SHA. On the measured run raw
-returned 200 for files the snapshot lacked and 404 for one it listed — the snapshot was ~25 commits
-behind. Without the control the natural write-up is a false claim about someone's code.
+are confident exist AND the one you think is missing, pinned to the same SHA. A stale snapshot can lack files
+raw returns 200 for and list one raw 404s. Without the control the natural write-up is a false claim about someone's code.
 
 **NEITHER channel (REST API or HTML page) is authoritative alone; a fact that goes into a report
-needs both to agree.** Whichever you happen to read can be the stale one: one measured run had the
-REST API through a web-fetch WRAPPER three months behind the HTML page on stars, forks, `pushed_at`
-and description; another had the HTML Releases page as the stale side. So:
+needs both to agree.** Whichever you happen to read can be the stale one: the
+REST API through a web-fetch WRAPPER can be months behind the HTML page on stars, forks, `pushed_at`
+and description, and the HTML Releases page can be the stale side. So:
 
 - **When they disagree, retry the REST API with a literal `curl` before concluding the API itself is
   stale** — if `curl` agrees with the HTML page, the wrapper was the problem, not GitHub. Attribute
   an anomalous read to the wrapper until a direct call agrees.
 - Cross-check against the HTML page: `#repo-stars-counter-star[title]`, `#repo-network-counter[title]`,
-  `.f4.my-3` (description), the Releases block (selectors as of 2026-09; re-check if one matches nothing).
+  `.f4.my-3` (description), the Releases block (re-check a selector that matches nothing).
 - **`pushed_at` is repo-WIDE (any branch); the front page's latest-commit line is DEFAULT-BRANCH
   only** — they can legitimately disagree, which is not staleness. For code freshness compare the
   same ref's HEAD sha: resolve it as SKILL.md §2.3 says, then check it against the HTML page's
@@ -453,14 +439,14 @@ and description; another had the HTML Releases page as the stale side. So:
 
 ### A web-fetch wrapper on GitHub — two more failure modes
 
-Measured on one cloud-sandbox host's web-fetch tool (2026-08-28), on top of the freshness rule above:
+On top of the freshness rule above:
 
 1. **Staleness can differ from endpoint to endpoint within ONE session.** The repo's HTML page and its
-   README via `raw` gave two different counts for the same metric seconds apart, and the real count
-   (from a SHA-pinned tree listing, `truncated` checked) matched neither. Count from the tree.
+   README via `raw` can give two different counts for the same metric seconds apart, while the real count
+   (from a SHA-pinned tree listing, `truncated` checked) matches neither. Count from the tree.
 2. **An empty body from the tool is not a 404 — and looks exactly like one.** `api.github.com` JSON
-   and several `raw` paths came back empty with no error, while the same URLs from a browser page
-   script returned real 200s. **Before concluding anything from an empty response, run a positive
+   and several `raw` paths can come back empty with no error, while the same URLs from a browser page
+   script return real 200s. **Before concluding anything from an empty response, run a positive
    control**: the same host and content type, on a URL you know exists. Empty there too means the
    tool is broken, not that the target is missing.
 
@@ -474,27 +460,24 @@ read instead.
 
 ## Medium (`*.medium.com`)
 
-**Medium 403s a plain `curl`** (HTTP 403, ~5 KB anti-bot body — measured 2026-09-19 on both a
-cloud-sandbox host and a local host; again 2026-11-14). On 2026-09-19 a web-fetch tool still returned
-the posts (three by one author, as summaries at best); on 2026-11-14 it answered 403 too. So take the
+**Medium 403s a plain `curl`** (HTTP 403, ~5 KB anti-bot body, on a cloud-sandbox
+host and a local host alike). A web-fetch tool gets 403 too, or returns summaries at best. So take the
 text from the browser's page-text read — with no browser, from an archived copy (SKILL.md §1.4). And
 the content trap on top of it: a Medium post by an author who also self-hosts can be a **teaser** that says the essay continues on their own site. Check the
-author's own domain for the full text before summarising the Medium excerpt as the essay — on the
-measured post the Medium copy carried only the setup; the full ~20 KB essay was on the author's own
-domain.
+author's own domain for the full text before summarising the Medium excerpt as the essay : the
+Medium copy can carry only the setup, with the full essay on the author's own domain.
 
 ---
 
 ## Vercel Security Checkpoint
 
 **A Vercel-hosted page can answer `curl` with an HTTP 429 «Vercel Security Checkpoint» — a bot
-challenge, not a rate limit you can wait out, and NOT a property of Vercel hosting.** Measured
-2026-09-20 on one `*.vercel.app` demo linked from a post: a plain `curl -sL` returned **HTTP 429** and a
-**32 187-byte** anti-bot page whose `<title>` is `Vercel Security Checkpoint` and whose only link is
+challenge, not a rate limit you can wait out, and NOT a property of Vercel hosting.** On a challenged project a plain `curl -sL` returns **HTTP 429** and a
+**~32 KB** anti-bot page whose `<title>` is `Vercel Security Checkpoint` and whose only link is
 `https://vercel.link/security-checkpoint`; the real page never arrives. **Do not generalise it to
 «Vercel blocks curl»** — the challenge is per-project (Vercel's bot-protection / attack challenge
-setting), and most projects do not have it on. Negative control the same minute: `nextjs.org`,
-`vercel.com` and `swr.vercel.app` each returned **200** and their real HTML to the identical
+setting), and most projects do not have it on. Negative control: `nextjs.org`,
+`vercel.com` and `swr.vercel.app` each return **200** and their real HTML to the identical
 `curl`, all three with `server: Vercel`. So keep `curl` as the default and recognise the bounce
 when it happens.
 
@@ -504,16 +487,15 @@ is a well-formed 32 KB HTML document of plausible size: a bare `wc -c` or a `gre
 happens to be absent reads as "the site is empty" rather than "I was bounced" — and a bare `curl
 -sL` writes it with exit 0 («Vendor blogs» above).
 
-**A User-Agent does not help** — verified: the same request with a full Chrome UA string returned
+**A User-Agent does not help** : the same request with a full Chrome UA string returns
 429 and the same checkpoint page. **The fix is the browser**: open the page and read it from there
 (a page script over `document.scripts[0].textContent`, `document.documentElement.outerHTML.length`,
-DOM queries) — unaffected in the measured case, on a warm logged-in profile. **Confirm that, do
+DOM queries) — usually unaffected on a warm logged-in profile. **Confirm that, do
 not assume it**: the challenge can be served to the browser too (a fresh profile, a different IP, a
 driver it flags), and then `document.scripts[0].textContent` is the CHECKPOINT's own script and
 reads as the app's bundle. Assert `document.title !== "Vercel Security Checkpoint"` — and, better,
 that some expected DOM of the real page is present — before you parse anything. That matters for
-the whole class of single-file demo sites posts link to — the ones met so far were on Vercel (not
-counted) and their entire substance is the inline `<script>`, which the browser can read and `curl` cannot.
+the whole class of single-file demo sites posts link to : they are often on Vercel and their entire substance is the inline `<script>`, which the browser can read and `curl` cannot.
 
 ---
 
@@ -521,8 +503,9 @@ counted) and their entire substance is the inline `<script>`, which the browser 
 
 **When a post demos a generated app and links it ("try it here"), the DEPLOYED BUNDLE is the
 primary source, not the video.** The video shows what the author chose to show; the shipped JS
-carries the whole dataset and the real rendering technique, and on the one app measured the two
-disagreed (`precedents.md` § AI-built app demos) — which does not establish how often they do.
+carries the whole dataset and the real rendering technique, and the two can
+disagree: a post says "just three.js" over a shelf drawn in CSS 3D, or "snap a photo" over an app
+with no file input in any chunk.
 
 - **Fetch the page, then every bundle.** `curl -sSL --fail-with-body` the page — a 429 is a bounce,
   not an empty site: check `x-vercel-mitigated: challenge` (§ Vercel Security Checkpoint), and know
@@ -532,8 +515,8 @@ disagreed (`precedents.md` § AI-built app demos) — which does not establish h
 - **Close the chunk set transitively.** These apps are code-split: the entry bundle is deliberately
   partial, and a lazy-loaded app names only its entry and preload assets in the HTML. Re-grep each
   downloaded chunk for further `/assets/*.js` (and bare `"assets/…js"`) refs and fetch anything new
-  until the set stops growing. On the measured app the data lived in a feature chunk, not the entry
-  chunk — reading only the entry would have "concluded" it was server-side.
+  until the set stops growing. The data can live in a feature chunk, not the entry
+  chunk: reading only the entry "concludes" it is server-side.
 - **An absence in the JS is a claim about the chunks you read.** An API-backed or server-rendered app
   fetches its data at runtime whatever you download, so watch the network on load and on one
   interaction, and grep for `import(` / `fetch(`, before turning any absence into a finding.
@@ -558,16 +541,16 @@ Report what the artifact does and attribute the post's claims to the post — do
 **For a model release, the HuggingFace repo is the artifact, and its FILE SIZES are the one number
 the marketing cannot round.**
 
-- `https://huggingface.co/api/models/<org>/<repo>?blobs=true` (re-checked 2026-11-14) returns every file with its exact
+- `https://huggingface.co/api/models/<org>/<repo>?blobs=true` returns every file with its exact
   `size`, plus `downloads`, `likes`, `lastModified`, `tags` and `cardData.license`.
-- `/api/models?author=<org>&limit=<n>` lists an org's repos. An earlier note said `limit` caps at
-  100; on 2026-11-14 `limit=500` returned 469 repos of one org in one page. Compare the count against
+- `/api/models?author=<org>&limit=<n>` lists an org's repos. `limit=500` returns several hundred
+  repos in one page. Compare the count against
   the org page, and if it may be capped, follow the pagination or say the listing may be partial.
 - Read the card from `…/raw/main/README.md` (raw, not the rendered page) and grep it for `RAM`,
   `memory`, `GB`, `mmproj`, `context`, `VRAM`, `KV` before quoting any footprint.
 - **A repo id that does not exist answers HTTP 401 `{"error":"Invalid username or password."}`, not
-  404** (measured 2026-09-22) — that reads as a credentials problem when the id is usually guessed.
-  Check the id against the org listing before any auth detour. This was measured for a NONEXISTENT id
+  404** — that reads as a credentials problem when the id is usually guessed.
+  Check the id against the org listing before any auth detour. This holds for a NONEXISTENT id
   only: a gated or private repo behaves differently per endpoint, so read the status AND the body and
   say which endpoint you probed.
 
@@ -586,7 +569,7 @@ quote it with its missing conditions, as the reason the question is open. If you
 runtime figure, you need a measured peak at a stated context and backend; otherwise report the floor
 as a floor and say the ceiling was not measured.
 
-Cross-checks that changed the answer on the measured release (`precedents.md` § Model releases):
+Cross-checks that can change the answer:
 
 - **Name WHICH file your number is** — the advertised size can be the smallest packing, and the
   vision projector a separate file on top.
@@ -598,18 +581,18 @@ Cross-checks that changed the answer on the measured release (`precedents.md` §
   stock tooling and silently produce garbage.
 - **`downloads` is per REPOSITORY, not per file**, so it cannot tell sibling packings apart.
 
-On the one release checked, a secondary write-up got the numbers wrong in the flattering direction: tag figures to the
+A secondary write-up can get the numbers wrong in the flattering direction: tag figures to the
 vendor's blog, the model card or the API, never to the aggregator that repeated them.
 
 ---
 
 ## Models named on a page — registries
 
-**A model named on a page — resolve it WITHOUT the browser. In the one case measured (2026-09-19) the
-OpenRouter endpoint kept answering after the model was delisted from OpenRouter's own catalogue.** Two `curl`-able
-registries answered «what is this model, who makes it, what does it cost» faster than the vendor
-page in that case — which does not establish they always will, and neither is a retention guarantee, so treat "still answers"
-as measured per-registry, not assumed:
+**A model named on a page — resolve it WITHOUT the browser. The
+OpenRouter endpoint can keep answering after the model is delisted from OpenRouter's own catalogue.** Two `curl`-able
+registries answer «what is this model, who makes it, what does it cost» faster than the vendor
+page. Neither is a retention guarantee, so check that each still answers
+rather than assuming it:
 
 - **`https://openrouter.ai/api/v1/models/<slug>/endpoints`** — returns `name`, `description`,
   `architecture` (modalities, tokenizer) and the live `endpoints[]` for ONE model, **including a
@@ -617,14 +600,14 @@ as measured per-registry, not assumed:
   stealth/unknown model: an **empty `endpoints[]` means no OpenRouter provider is serving this slug
   right now** (delisted / window closed on OpenRouter — the model may still be live elsewhere, under
   another host or slug), and for a stealth listing the `description` is rewritten in place at the
-  reveal — measured 2026-09-19 on one stealth listing whose catalogue entry was gone while this call
-  still returned «… **was** a stealth model,…». The API's own `description` was TRUNCATED
-  mid-sentence there; the rendered page (`https://openrouter.ai/<slug>`) carried the full line naming
+  reveal — a stealth listing whose catalogue entry is gone still answers this call
+  with «… **was** a stealth model,…». The API's own `description` can be TRUNCATED
+  mid-sentence; the rendered page (`https://openrouter.ai/<slug>`) carries the full line naming
   the real model and provider. Read that page's bytes (`curl` + `html-to-text.ts`) or in the browser
   before you attribute the model: a web-fetch summary of it is orientation only («Cautions for
   every rung» in SKILL.md). So: API for the specs and the endpoint count, the page for the full
   description.
-- **`https://models.dev/api.json`** — Anomaly's (opencode's) registry: ~4.7 MB and 222 providers in 2026-09, one
+- **`https://models.dev/api.json`** — Anomaly's (opencode's) registry: several MB covering 200+ providers, one
   JSON with per-model `limit.context`/`limit.output`, `cost.input`/`output`/`cache_read`,
   modalities, `tool_call`, `reasoning`, `release_date`, **and which providers carry it**. `curl` it
   to a file in your scratch directory and query it with `jq` or a `bun` one-liner — never through
@@ -639,11 +622,10 @@ and quote both.
 ## WebGL / three.js demos
 
 **A linked WebGL / three.js demo cannot be "waited" into a later state on a software renderer —
-many of them CLAMP `dt`, so wall-clock seconds and scene seconds are different units.** Measured
-2026-09-20 on a `*.surge.sh` three.js demo linked from a post, in headless
-Chromium on SwiftShader: its loop does `dt = Math.min(frameSeconds, .06)` while the software
-renderer managed ~0.8 fps, so one REAL second advanced the scene by ~0.05 s — a factor of ~20. A
-2.4–5.5 s camera flight (an animated `CatmullRomCurve3`) was still mid-arc after **22 seconds** of
+many of them CLAMP `dt`, so wall-clock seconds and scene seconds are different units.** Example, in headless
+Chromium on SwiftShader: a demo's loop does `dt = Math.min(frameSeconds, .06)` while the software
+renderer manages ~0.8 fps, so one REAL second advances the scene by ~0.05 s — a factor of ~20. A
+2.4–5.5 s camera flight (an animated `CatmullRomCurve3`) is still mid-arc after **22 seconds** of
 waiting, and the screenshots read as "the presets don't work" — a state that was never on them.
 
 So before waiting on ANY animated canvas, grep the page's own source and ask one question: **does
@@ -654,8 +636,8 @@ WebGL.
   unclamped delta, or a proper fixed-timestep accumulator (`acc += realDt; while (acc >= step) …`,
   which spends real time and merely runs several updates per rendered frame). The scene tracks wall
   time; an ordinary wait is valid, so just wait.
-- **Frame-coupled** — one update per rendered frame, whether a clamped `dt` (the case measured
-  here) or a fixed step (`progress += 0.01`), plus any accumulator that CAPS or DISCARDS the elapsed
+- **Frame-coupled** — one update per rendered frame, whether a clamped `dt` (the example
+  above) or a fixed step (`progress += 0.01`), plus any accumulator that CAPS or DISCARDS the elapsed
   time it is handed. Here a wait means nothing: **poll whatever the animation advances** (the
   tween's elapsed variable, the curve parameter `t`, a completion flag) via a page script, and shoot
   when it says it has arrived.
@@ -666,10 +648,10 @@ WebGL.
 
 **When the progress variable lives in module scope and is unreachable, estimate — and treat the
 number as a lower bound that can fire early.** `duration / clamp` is right only while the renderer
-is slower than the clamp (SwiftShader was, at ~0.8 fps), and `duration / min(1/fps, clamp)` still
+is slower than the clamp (SwiftShader is, at ~0.8 fps), and `duration / min(1/fps, clamp)` still
 breaks on irregular cadence, because what accumulates is `mean(min(dt_i, clamp))`, which a few fast
 frames among long stalls push well below either figure. Both expressions yield **frames, not
-seconds** — divide by the observed fps for wall clock: the 2.4 s flight here is 2.4/0.06 = **40
+seconds** — divide by the observed fps for wall clock: the 2.4 s flight above is 2.4/0.06 = **40
 frames**, which at 0.8 fps is **~50 real seconds**, not 40. On that path, say in the report that the
 state was estimated rather than observed.
 
@@ -688,7 +670,7 @@ form screen by screen — is destructive, not just slower. Typeform can save **p
 click forward — a setting the form owner turns on, which you cannot see from outside — so "just
 click through the questions" can leave an unfinished response submitted in the user's name. This recipe reads the form without touching it.
 
-**What doesn't work** (both measured 2026-08-30, both cost a call): a web-fetch tool on
+**What doesn't work** (each costs a call): a web-fetch tool on
 `https://form.typeform.com/to/<id>` returns only `<title>` + og-tags + one image — no questions,
 since the renderer is JS. `https://form.typeform.com/api/forms/<id>` does **not** 404 — it
 **silently redirects** to Typeform's own marketing homepage and returns ~30k characters of Typeform
@@ -696,7 +678,7 @@ ad copy. This is the worse of the two failures: it looks like a success, burns c
 nothing about the actual form.
 
 **What works:** the form's model is inline in the page HTML, inside a `<script>` tag containing the
-string `"fields"`. Open the page in the browser (measured through one browser extension) and run as
+string `"fields"`. Open the page in the browser and run as
 a page script:
 
 ```js
@@ -708,13 +690,12 @@ a page script:
 ```
 
 `titles` gives the welcome screen, section names and the text of EVERY question; `types` gives each
-field's type in order; `labels` gives the answer options for `multiple_choice`/`dropdown` fields. On
-a 15-field, 3-section application form this returned everything in one call (~74k characters of
+field's type in order; `labels` gives the answer options for `multiple_choice`/`dropdown` fields. A
+15-field, 3-section form comes back whole in one call (~74k characters of
 blob), without submitting anything. The extracted blob uses JS-style escaping (`\/` for `/`);
 unescape it before quoting question text back.
 
-**The `types` regex only matches the 10 field types seen on the one form this was measured
-against** — Typeform has others (`date`, `file_upload`, `rating`, `ranking`, `phone_number`, …). A
+**The `types` regex only matches the 10 field types listed in it** — Typeform has others (`date`, `file_upload`, `rating`, `ranking`, `phone_number`, …). A
 field of an unlisted type is silently dropped from `types`, which desyncs its index against the
 field-only subset of `titles` (`titles` also includes the welcome screen and section names, so
 `titles.length` alone is not a completeness check). Don't widen the regex to a catch-all
@@ -724,8 +705,8 @@ misaligned, add the specific type name to the alternation by hand rather than ge
 pattern.
 
 **A `"type":"inline_group"` field is a CONTAINER, not a question, and the top level misstates
-the field count.** Measured 2026-09-02 on a form whose top-level `fields` array held only 8 entries:
-3 of them were `inline_group`, with a placeholder `title` ("About you", "What you do", "Why you")
+the field count.** Example: a form whose top-level `fields` array holds only 8 entries,
+3 of them `inline_group`, with a placeholder `title` ("About you", "What you do", "Why you")
 that reads like a section header, not a question — the real questions are nested one level down in
 `properties.fields`. The regex extraction above still surfaces those nested `title`/`type`/`label`
 strings textually (it has no notion of nesting, so it picks them up regardless), but if you then
@@ -742,7 +723,7 @@ arr.filter(f => f.type === 'inline_group').flatMap(g => g.properties.fields)
 
 **Read the thank-you screen too.** The same `<script>` also carries `welcome_screens` and
 `thankyou_screens` — read the thank-you screen whenever the question is "what happens after I
-submit": on one application form it was the **only** place saying that only selected applicants
+submit": it can be the **only** place saying that only selected applicants
 are contacted, so silence means a rejection.
 
 ---
@@ -750,22 +731,22 @@ are contacted, so silence means a rejection.
 ## Luma (`luma.com/<slug>`)
 
 The public event list, without the browser. A web-fetch tool on `luma.com/<slug>` returns only the
-**first page** of upcoming events (date not recorded; re-check), and no structured location data.
+**first page** of upcoming events, and no structured location data.
 
 **Public JSON API, no auth needed** (`period` is one call per value — `future` or `past`, not the
 literal string `future|past`):
 `https://api.lu.ma/calendar/get-items?calendar_api_id=<cal-id>&period=future&pagination_limit=100`
 
 Get `<cal-id>` from the calendar page's HTML: the `apple-itunes-app` meta tag's `app-argument`
-attribute contains `luma://calendar/<cal-id>` (re-checked 2026-11-14 on a public calendar).
+attribute contains `luma://calendar/<cal-id>`.
 
-**A `429` with `{"message":"You’ve exceeded our rate limit…"}` can come on the FIRST call** —
-measured 2026-11-14, twice, minutes apart, on `api.lu.ma` and `api2.luma.com`
-alike, while the calendar page itself answered 200. That is a rate limit on the API, not an empty
+**A `429` with `{"message":"You’ve exceeded our rate limit…"}` can come on the FIRST call** ,
+on `api.lu.ma` and `api2.luma.com`
+alike, while the calendar page itself answers 200. That is a rate limit on the API, not an empty
 calendar: read the events from the calendar page in the browser and say the API was unavailable (a
-retry minutes later failed too in the measured case). Never report "no events" from a 429.
+retry minutes later can fail too). Never report "no events" from a 429.
 
-When it answers, the response runs to tens of thousands of characters (~82k on one measured call) — a web-fetch tool will not return that inline; it
+When it answers, the response runs to tens of thousands of characters (~82k for one calendar) — a web-fetch tool will not return that inline; it
 spills to a file and reports the path. **That is normal operation, not an error** — grep the spilled
 file, and if the shell cannot see it, try the host's own file-search tool before concluding the file
 is gone.
@@ -780,15 +761,14 @@ one call as an exhaustive event history.**
 ## SEC / EDGAR filings (S-1, 10-K …)
 
 **`curl`, not a web-fetch or web-search tool.** EDGAR wants a `User-Agent` carrying a contact:
-`-A "<client name> <contact>"` — a name alone got 403, a name plus an address-shaped contact got 200
-(measured 2026-11-14). Ask the user which contact to send; never their details by default.
+`-A "<client name> <contact>"` — a name alone gets 403, a name plus an address-shaped contact gets 200. Ask the user which contact to send; never their details by default.
 
 1. Find the filing by company name:
    `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&company=<name>&type=S-1&owner=include&count=40&output=atom`
    → each `<entry>` has `filing-href` (the `…-index.htm` page that lists the documents) and
-   `file-number`. The atom feed (200 on 2026-11-14) returns each filing's own index page, so start
+   `file-number`. The atom feed returns each filing's own index page, so start
    there.
-2. The main document is one big HTML (an S-1 runs to megabytes — 14 MB on one measured filing). Download it with
+2. The main document is one big HTML (an S-1 runs to megabytes — 14 MB for one). Download it with
    `curl -sSL --fail-with-body`, then find the sections before reading anything:
    `bun run "SKILLDIR/scripts/html-to-text.ts" <file> --grep 'prospectus summary|risk factors summary|overview'`.
    «Prospectus Summary», «Summary Consolidated Financial and Other Data», «Risk Factors Summary» and

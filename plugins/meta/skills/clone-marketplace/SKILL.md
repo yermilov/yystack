@@ -13,6 +13,12 @@ description: >-
 
 # clone-marketplace — start a marketplace, or update it, from the canonical one
 
+Stand up a new skills marketplace repo, or refresh an existing one's vendored meta plugin, from the
+canonical marketplace's latest commit and never from a copy installed on this machine. Done means
+the repo passes the manifest check, carries no placeholder owner details, and is committed or handed
+to the user. Never overwrite the user's local work without their explicit yes, and leave creating
+the remote repo and pushing to them.
+
 A skills marketplace is just a git repo with a known shape (`plugin-dev` documents it). This skill
 copies that shape — the two marketplace manifests, the **meta plugin**, `CLAUDE.md`/`AGENTS.md`, a
 README and LICENSE — so someone can stand up their own marketplace in one step, and keep its meta

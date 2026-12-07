@@ -14,7 +14,9 @@ description: >-
 
 # Watch Video
 
-Get what a video says and shows. Three modes (plus a transcript-only path); pick one before anything
+Find out what a video says and shows, and answer the user's question from it with the lightest reading that fits the request. Read a local file offline and never upload it. Mark every timecode or figure you did not check yourself as unverified, and never report as heard or seen what you could not actually hear or see.
+
+Three modes (plus a transcript-only path); pick one before anything
 else:
 
 - **Local video file** — anything you can put on disk (a path, a task or chat attachment, a clip the
@@ -135,7 +137,7 @@ marker every ~30 s. Exit 4 means the VTT had text but no cue the script could re
 `transcript.vtt` and read it directly.
 
 **4. Read the transcript first.** A picture of an action can mean the opposite of what the narration
-says (`references/precedents.md`, «Local file: the frames said one thing»), so know what was said before you look.
+says — an object being picked up reads as "found" until the audio says it is a different one — so know what was said before you look.
 
 **5. Read the frames against it** — the strips first, then a full-size frame where a detail matters:
 `bun run "SKILLDIR/scripts/frames.ts" clip.mp4 --at 72.2 --out "$WORK/frames"`.
@@ -144,7 +146,7 @@ says (`references/precedents.md`, «Local file: the frames said one thing»), so
 
 ## Quick extract (one-shot, Gemini)
 
-The UI labels and the selectors below were verified on Gemini's live page as of 2026-09 (English UI);
+The UI labels and the selectors below are those of Gemini's English UI;
 Gemini localises labels to the account's language and renames things every few months — when one
 doesn't match, screenshot and find its current equivalent.
 
@@ -159,7 +161,7 @@ doesn't match, screenshot and find its current equivalent.
 2. **Open a fresh chat** — click "New chat" in the sidebar. Navigating to `/app` does not always start
    a new conversation.
 3. **Pick the model** — the strongest reasoning model on offer for steps and structured output
-   (Pro, as of 2026-09); a fast tier only when speed matters.
+   (the Pro entry, when the picker has one); a fast tier only when speed matters.
 4. **Insert the prompt with `execCommand`, not by typing** — the box is a `contenteditable`, and typed
    characters may not reach the app's state (Send stays disabled). The prompt goes to Google: put in
    no account ids, credentials or personal data (the full rule is under the prompt pattern below). A
@@ -172,7 +174,7 @@ doesn't match, screenshot and find its current equivalent.
    el.focus(); document.execCommand('insertText', false, '<your prompt>');
    ```
 5. **Submit by clicking Send (not Enter, which adds a newline), then confirm it sent:** the input must
-   be empty afterwards. A click on the button's element reference has silently done nothing before —
+   be empty afterwards. A click on the button's element reference can silently do nothing —
    if the text is still there, click the button's on-screen coordinates.
 6. **Wait** — 30–90 s. While generating there is a Stop button; poll, don't spam screenshots:
 
@@ -183,7 +185,7 @@ doesn't match, screenshot and find its current equivalent.
    ```
 
    Done when `hasStop` is false and the length has been stable ~10 s. **Read `textContent`, never
-   `innerText`** — `innerText` has read 0 on a fully rendered answer. If `len` is tiny with no Stop
+   `innerText`** — `innerText` can read 0 on a fully rendered answer. If `len` is tiny with no Stop
    button, compare `document.querySelector('main')?.textContent?.length` before calling the answer
    empty: thousands more means the response rendered outside the selector — screenshot it. A browser
    tool's script timeout mid-poll is harmless: call again.
@@ -224,8 +226,7 @@ Flag anything that looks outdated (the interface may have changed). Structured, 
 Write the prompt in the user's language if they want the answer in it. The prompt goes to a third
 party: put in only context the user would be fine sending to Gemini — never account ids, credentials
 or personal data. Within that, be specific about context —
-the specifics are what extract the useful 5% — cap the length (the reasoning tier over-elaborates,
-as of 2026-09), ask it to flag
+the specifics are what extract the useful 5% — cap the length (the reasoning tier over-elaborates), ask it to flag
 stale UI, and keep to 2–4 videos per chat.
 
 ---
@@ -249,8 +250,8 @@ see (slides, on-screen code, diagrams). Follow-ups are then answered from the fi
 
 `curl -o /dev/null -sS -w '%{http_code}' https://www.youtube.com/`. `000` means no HTTP response at
 all (proxy, DNS, TLS, timeout), so the shell cannot fetch captions this session. Don't scrape them out
-of the browser instead — those routes return empty bodies that look like "no captions"
-(`references/precedents.md`, «Knowledge-file mode on a cloud sandbox»). Tell the user and offer a **Gemini-only** file (`caption_source: none`)
+of the browser instead — those routes look like "no captions": a caption track's URL answers 200
+with an empty body, and the transcript panel opens with no segments. Tell the user and offer a **Gemini-only** file (`caption_source: none`)
 or Quick extract; ask which. On the Transcript-only route neither yields a transcript: say the
 captions can't be fetched from here, and offer local transcription if the user can supply the file.
 
@@ -273,8 +274,8 @@ language, else English. `--sub-lang 'de'` (comma-separated regexes, tried in ord
 - **A `429`** is YouTube rate-limiting this IP: wait, or use Quick extract. On the Transcript-only
   route, wait or say the captions can't be fetched from here right now.
 - **"Sign in to confirm you're not a bot"** is YouTube gating this IP for that video. Offer one
-  yt-dlp update when `yt-dlp --version` is months old, and do not retry beyond that
-  (`references/precedents.md`, «Sign in to confirm»). The audio download for local transcription
+  yt-dlp update when `yt-dlp --version` is months old, and do not retry beyond that:
+  the gate is per video and per IP, not a stale client. The audio download for local transcription
   meets the same wall: go to Quick extract or a Gemini-only file — on the Transcript-only route,
   say the captions can't be fetched from here and offer local transcription only if the user can
   supply the file. Don't hand yt-dlp the user's browser cookies to get past it: that gives a tool
@@ -379,18 +380,11 @@ answer rests on. If something isn't in the file, say so and offer to re-run — 
 
 ## Bundled resources
 
-Length: ~390 lines, over the ~250 aim because three modes and the transcript-only path each keep their branch conditions and
-safeguards at the step; the measured cases, the install and the trigger record live in
-`references/`.
-
 - `scripts/fetch-transcript.ts` — picks one caption track with yt-dlp, merges the rolling auto-caption
   window, adds `[MM:SS]` markers; `--vtt <file>` cleans captions or whisper output you already have,
   offline. `--help` for flags and exit codes.
 - `scripts/frames.ts` — the local-file audio verdict (none / silent / faint / speech?) and a frame
   sweep scaled to the clip's length, tiled into strips; `--at <seconds>` for one full-size frame.
 - `references/install-transcriber.md` — installing whisper.cpp and its model, per OS.
-- `references/precedents.md` — the measured cases behind the rulings (the Send no-op, `innerText`,
-  the two answer checks, the sandbox caption dead ends, the caption-track fixes). Read a section when
-  a ruling seems wrong.
 - `references/trigger-tests.md` — should-fire / should-not prompts; re-run them after any edit to the
   `description`.

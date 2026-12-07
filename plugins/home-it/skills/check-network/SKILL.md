@@ -15,6 +15,8 @@ description: >-
 
 # check-network — diagnose and fix a home network
 
+Find out why this home network is slow, down, failing to resolve a name or dropping out, by measuring where along the path the fault sits before proposing anything. Done is a repair re-measured against the same baseline, or a ranked recommendation backed by the numbers. Never change a router setting without the owner's OK, and make one change at a time.
+
 A home-network failure is almost never one thing. First classify it: **down right now** (nothing
 loads), **performance** (slow, laggy), **name resolution / reachability** (one host fails only at
 home), or **intermittent drop-outs**. Down right now goes first (§ Down right now). For
@@ -22,8 +24,7 @@ an exact host that fails only at home, take the DNS fast path before running irr
 For performance, work the four layers below and measure before recommending: the fix that feels
 obvious (buy an extender) is usually the *worst* option. For drop-outs that every device sees at
 once, prove or rule out router reboots (§2a) before blaming the ISP; drops on one device only start
-from that device and the access point serving it (§2a, «which devices drop»). The goal is a verified repair,
-or a ranked recommendation backed by measurements, not a shopping spree.
+from that device and the access point serving it (§2a, «which devices drop»).
 
 The four layers, outermost to innermost:
 
@@ -241,8 +242,7 @@ or block page. Without Bun, the OS tools are in `references/measurement-commands
    same upstream also fails from off the home network (or answers there while failing from home,
    which convicts the home path instead). **Probe each upstream as a series of ~20 and report the
    pass count (`19/20`), never a single-probe verdict**: an intermittent upstream is exactly the fault
-   one probe cannot see, in either direction (📖 `references/precedents.md` § An intermittent
-   upstream resolver).
+   one probe cannot see, in either direction.
 4. **Repair, one change (Step-0 item 11).** Clear the client's cache first (the commands are in
    `references/measurement-commands.md`; some need the owner's admin rights). Clearing the
    **router's** cache often means a reboot that cuts every device. If the configured upstream is the
@@ -444,7 +444,7 @@ Rank fixes by leverage, not by novelty:
    the room and put the extender in **Access Point mode** on that cable (reconfiguring it drops its
    clients: owner's OK, as for a router write), or wire the client directly.
    It removes the halving wireless hop for the price of a cable, often with hardware already owned
-   (a worked case: `references/precedents.md` § A worked shape).
+   (many extenders have a gigabit port and an AP mode).
    Expected on a healthy cable: near the wired figure from §1, single-digit-ms latency, 0% loss —
    the wired row of your own table is the target, not a generic number.
 2. **Relocate / reposition.** Move the AP or the client to cut distance and walls; raise or reorient
@@ -503,11 +503,7 @@ count §3a's reconnects per hour over the same span. Then close with one of thre
 
 ## Validation
 
-Length verdict (§2): 2026-11-30 — 513 lines, over the ~250 aim because this workflow has five branches (down right now,
-DNS, performance, drop-outs, cellular) whose rulings and branch conditions must sit in the body; the per-OS commands,
-the logger, the API and cellular depth, and the measured cases live in `references/`.
-
-`references/trigger-tests.md` holds the prompts that should and should not load this skill, and its
-run record. Re-run them after any change to the description. The scripts print `--help` and exit 2 on
+`references/trigger-tests.md` holds the prompts that should and should not load this skill.
+Re-run them after any change to the description. The scripts print `--help` and exit 2 on
 a usage error; check a script change with a positive control (a real gateway or a resolving host)
 and a negative one (a 1 ms SSDP timeout, a non-routable resolver such as `192.0.2.1`).

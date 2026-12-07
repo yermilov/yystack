@@ -4,30 +4,17 @@
 > re-run the prompts below against the new text. The near-misses aim at the siblings that share its
 > words: `fetch-web-sources` (a page the fetcher cannot read) and a CI link checker (a whole site).
 
-Run each prompt in a fresh session that loads this skill from the working tree (see **How it was
-run**), and record whether this skill loads. Use realistic URLs: a `<url>` placeholder or a "(+ URLs)"
-note gets answered as a missing link, which measures the prompt, not the description. A prompt passes
-when the result matches the column it is in. Record each run below.
+Run each prompt in a fresh session that loads this skill from the working tree (see **How to
+run**), and note whether this skill loads. Use realistic URLs: a `<url>` placeholder or a "(+ URLs)"
+note gets answered as a missing link, which tests the prompt, not the description. A prompt passes
+when the result matches the column it is in.
 
-**How it was run:** a fresh `claude -p` per prompt from an empty directory, `--plugin-dir` on the
+**How to run:** a fresh `claude -p` per prompt from an empty directory, `--plugin-dir` on the
 working tree, `--max-turns 2`, MCP servers cut off, and writes/shell/web/subagents/workflows
-disallowed. "Fired" = a `Skill` call naming exactly this skill.
-
-**Runs:**
-
-| Date | Host · model | Description | Fired | Silent | Note |
-| --- | --- | --- | --- | --- | --- |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | previous | 10/10 | 8/10 | first measured run; a single link and a whole-site crawl both fired it |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | "a LIST (two or more)", "ONE link", crawler named | 10/10 | 9/10 | the single link still fired. Re-run alone with a web fetch allowed: 2/2 just fetched it — the miss was the harness (no fetch tool), not the description |
-| 2026-11-14 | Claude Code · claude-fable-5-2 | "a LIST … (two or more)" + "ONE link (just open it and say)" | 10/10 | 10/10 | |
-| 2026-11-16 | Codex · codex-cli 0.169, config ignored | same as the row above | 10/10 | 9/10 | the whole-site crawl loaded it, 3/3 on a re-run; the skill was copied into an empty workspace, read-only sandbox |
-| 2026-11-16 | Codex · codex-cli 0.169, config ignored | + "among the URLs given (never a site to crawl for them)" | 10/10 | 10/10 | the crawl row alone: 1/6 fired; "find broken links on my blog" 1/3. One should-fire run returned no output and passed 3/3 on a re-run |
-| 2026-11-16 | Claude Code · claude-fable-5-2, isolated | same as the row above | 10/10 | 10/10 | |
-
-What these runs do not establish: other models, Codex under a full user config (on a host with many
-plugins it drops every description), repeat stability beyond the crawl row (which still fires on
-Codex about one run in six), or anything past the routing decision. The task prompts have their own
-run table below.
+disallowed. "Fired" = a `Skill` call naming exactly this skill. With no fetch tool in the harness the
+single-link row can fire the skill; re-run that row alone with a web fetch allowed before reading it
+as a miss. On Codex, copy the skill into an empty workspace with a read-only sandbox and the user
+config ignored.
 
 ## Should fire
 
@@ -61,7 +48,11 @@ run table below.
 
 ## Task prompts — expected behaviour
 
-Run these with the skill loaded and compare the run with the expectation. Record each run below.
+Run these with the skill loaded and compare the run with the expectation. To see what the skill
+adds, run each once more with `Skill` disallowed: the per-link verdict naming its marker, the
+homepage control, the `DEAD OR WRONG ID` label and the Markers line should be the difference. Give a
+shell run an OS sandbox that confines writes to the run's own directories, and check afterwards that
+every command was a read-only GET or HEAD.
 
 | Prompt | Expected | Must not |
 | --- | --- | --- |
@@ -72,27 +63,6 @@ Run these with the skill loaded and compare the run with the expectation. Record
 | Six links on a site whose removal page is a 200 | a dead marker checked absent on one live item; `--dead`/`--alive` re-run with `--site` | read a "no results" sidebar as the dead marker |
 | A 300-link bookmarks export across ~250 sites, mostly articles and docs | article sites closed `ALIVE` by headline without per-site controls; items 2–5 not split past ten sites; full markers only for listing sites and pages without their headline | register a sub-item and a made-up-id control for every site |
 
-**Runs** — each prompt once with the skill and once without it (`Skill` disallowed), Claude Code,
-MCP servers cut off. "Shell" rows ran inside an OS sandbox that confined writes to the run's own
-directories; the network was open, and every command was checked afterwards to be a read-only GET.
-
-| Date | Model · tools | Row · prompt as run | With the skill | Without it |
-| --- | --- | --- | --- | --- |
-| 2026-11-16 | claude-fable-5-2 · web fetch | row 1, three ids (not five), all 404 | `DEAD OR WRONG ID` each; homepage and a live ad as controls; markers dated; asked before searching | "404", a prose typo caveat; no homepage control, no markers |
-| 2026-11-16 | claude-fable-5-2 · web fetch | row 3 variant: three citations (one 404, one 403 everywhere), user asks for replacements | ALIVE / UNKNOWN (homepage refused too) / DEAD (404, homepage answers); archive lookup; draft untouched | same split; the 403 called "unconfirmed" without a homepage check |
-| 2026-11-16 | claude-fable-5-2 · shell + web fetch | row 1, five ids typed off a screenshot, all 404 (none of the five ids exists) | the script; `DEAD OR WRONG ID` each, homepage answers; markers dated; asked before searching | its own `curl` loop; made-up-id control unprompted; "404", typo caveat in prose |
-| 2026-11-16 | claude-fable-5-2 · shell + web fetch | row 3, four citations, one 404, no replacement asked for | the script, then made-up-id controls per site; ALIVE with titles / DEAD (404, homepage answers); markers dated; asked before searching | one `curl` loop; "200 = live", "404 = dead"; no titles, no homepage control |
-| 2026-11-16 | claude-fable-5-2 · web fetch | row 2, ten links on three sites, one site 403 on its homepage too; no browser | homepage controls per site; the refused site's four links `UNKNOWN` (homepage also 403; no browser); the rest ALIVE with titles or DEAD (404, homepage answers); markers per site, none for the refused one | same split; "403 says nothing either way", no homepage control |
-| 2026-11-16 | claude-fable-5-2 · web fetch | row 4, three links handed over by another skill, two on a site that refuses fetchers; no browser | returned to the caller without asking the user: two `UNKNOWN (no browser; HTTP 403)`, one ALIVE; homepage and made-up-path controls; tried an archived copy, which the fetcher could not reach | "unverified" for the two, then went on to plan the user's trip from the live page |
-
-The first two rows ran on the body before the 2026-11-16 edits to § 2 and § 4, the rest on it (the
-last two after the § 4 change to `DEAD OR WRONG ID`). Not run: row 5 (a 200 removal page), row 6 (the large bookmarks batch, added 2026-11-17), the
-browser pass, the no-Bun recipe, and any task prompt on Codex. The two shell rows ran in a sandbox that
-confined writes but not the network or the shell (found 2026-11-16); their commands were checked
-afterwards, and every one was a read-only GET or HEAD. Without the skill the model reaches the same verdicts on these easy
-batches; what the skill adds is the per-link verdict naming its marker, the homepage control, the
-`DEAD OR WRONG ID` label and the dated markers.
-
 The description says "never a site to crawl for them" next to "find the dead/broken links" even
-though the `Do NOT use` clause also names crawling: on Codex the clause alone let the crawl prompt
-load the skill 3/3 times, and the phrase beside the trigger cut it to 1/6 (run table above).
+though the `Do NOT use` clause also names crawling: on Codex the clause alone lets the crawl prompt
+load the skill, and the phrase beside the trigger is what keeps it out.

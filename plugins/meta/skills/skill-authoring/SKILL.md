@@ -14,25 +14,14 @@ description: >-
 
 # Skill authoring
 
-How to write an **Agent Skill** that an agent you've never met, on a prompt you never saw, reliably
-triggers, follows, and benefits from — thousands of times. This is the prescriptive **writing/design**
-guide: how to make the prose itself good.
+Write or review an Agent Skill so that an agent you have never met, on a prompt you never saw,
+triggers it when it is relevant, follows it, and does the job better than it would without it. Open
+the skill with the prompt that states the job, keep the body to the rulings an agent needs while
+working, and move depth into bundled files. Ship it only after it was tested with and without the
+skill on the hosts it targets.
 
-> This skill practices what it preaches — its own description and structure are meant as a worked
-> example. As of 2026-11-16 (meta 0.7.59) its trigger set passes on Claude Code and, in one run, on
-> Codex; repeats on Codex spread by 2–3 prompts. Runs and what they do not establish:
-> `references/trigger-tests.md`. To review a skill, work the Pre-ship checklist at the
-> end: it is the review procedure. If you change this skill, keep it a worked example.
-
-Length verdict (§2): 2026-12-06 — 605 lines. Every section still inline is a ruling an author
-applies while writing (§1 activation and the two-host flag table, §2 tiers, §3 voice, §4
-generalising, §5 bundling, §7 testing, §8 maintenance rulings, §9 portability); evidence, sources
-and mechanics live in `references/`. Three choices keep it over 500 on purpose: the Step-0 block
-stays inline because it is the template every workflow skill adapts and the source of the marker
-`audit-markers.ts` checks; the §6 table stays as an index, where a row whose rule a section states
-points at that section; and the pre-ship checklist has 45 items because it is the review procedure,
-so §2's one-item-per-skippable-check rule applies to it too. A further cut would mean splitting this
-guide into two skills, which is not proposed.
+This is the writing and design guide: how to make the prose itself good. To review a skill, work the
+Pre-ship checklist at the end: it is the review procedure.
 
 ## The one job
 
@@ -52,10 +41,9 @@ Decide which kind you're writing before you start — it sets the shape, the len
 1. **Knowledge skill** — documentation the agent *reads to understand a domain better*: the concepts,
    conventions, and mental model it then reasons from. There's no procedure to run; the value is
    comprehension. Keep it reference-like, and push bulky specs/tables to `references/`.
-2. **Task skill** — a *saved prompt plus the knowledge to apply it well*. Open with the few sentences a
-   user would actually type to get the thing done, then expand below with the troubleshooting, edge
-   cases, and detailed guidance — the hard-won learnings that make the model do it **better** than
-   running that prompt cold. The opening prompt is the contract; everything under it is know-how.
+2. **Task skill** — a *saved prompt plus the knowledge to apply it well*. The opening prompt (§2) is
+   the contract; everything under it is the troubleshooting, edge cases and detailed guidance that
+   make the model do it **better** than running that prompt cold.
 3. **Workflow skill** — a *step-by-step procedure* for something non-trivial, with branches,
    conditions, and loops. Each step is essentially its own task skill (a prompt + how to do it well),
    and the skill must **tell the running agent, in its own first step, to register the steps as TODO
@@ -63,7 +51,8 @@ Decide which kind you're writing before you start — it sets the shape, the len
    matter and a single prompt would skip steps.
 
 Most skills are one kind; some blend. The kind sets your defaults — knowledge leads with prose +
-references, a task skill with its prompt, a workflow skill with its ordered steps and a TODO list — so
+references, a task skill with its prompt, a workflow skill with its prompt, then its ordered steps and
+a TODO list — so
 the structure guidance below (§2) applies *through* the lens of the kind you picked. They also
 **compose into a layered library**: a knowledge skill (`github`) is the foundation, a task skill
 (`create-pr`) builds on it, a workflow skill (`review-pr`) orchestrates several, each referencing the
@@ -107,17 +96,16 @@ Bad:  Helps with testing.   ← no artifacts, no verbs, no situations; fires on 
 - **Write the description last,** once the body is stable — the behaviour you built, not the aspiration.
 - **Trigger-test it (§7)**, and rewrite the description if it cannot separate the two sets.
 - **Keep the description under 1024 characters, and aim for 500–900** (the audit script warns
-  outside that band). Codex's validator rejects a longer one and its runtime truncates it (Codex
-  CLI, 2026-08); under the cap, a shared skills budget can shorten descriptions or, past it, drop
-  every one and route on `name` alone (`references/precedents.md` §16). So put the routing first (verbs, `Use when`, the
-  boundary) and any capability sweep last, and give the skill a name that says what it does. Measure with `audit-frontmatter.ts` (Bundled resources),
-  never a `description:` line-grep, which bleeds into later keys (`references/precedents.md` §3).
+  outside that band). Codex's validator rejects a longer one and its runtime truncates it; under the
+  cap, a shared skills budget can shorten descriptions or, past it, drop every one and route on
+  `name` alone. So put the routing first (verbs, `Use when`, the boundary) and any capability sweep
+  last, and give the skill a name that says what it does. Measure with `audit-frontmatter.ts`
+  (Bundled resources), never a `description:` line-grep, which bleeds into later keys.
 
 ### Who may invoke it — two flags, three combinations
 
 The description decides *whether* a skill is a candidate; two frontmatter flags decide *who is allowed
-to pull the trigger*. Both default to off, which is why most authors never meet them (Claude Code,
-verified 2026-11):
+to pull the trigger*. Both default to off, which is why most authors never meet them (Claude Code):
 
 | Frontmatter                      | User | Model | Description in context      |
 | -------------------------------- | ---- | ----- | --------------------------- |
@@ -127,10 +115,10 @@ verified 2026-11):
 
 Setting both is the one unreachable combination — it leaves nobody who can run the skill.
 
-**These two keys are Claude Code frontmatter; Codex reads neither** (Codex CLI's migration notes,
-2026-11). Its `policy.allow_implicit_invocation: false` in the skill's `agents/openai.yaml` keeps the
-skill out of the model's context and leaves only explicit `$skill` invocation (codex-cli 0.169's own
-docs, 2026-11-14) — the nearest to `disable-model-invocation: true`; `user-invocable: false` has no
+**These two keys are Claude Code frontmatter; Codex reads neither.** Its
+`policy.allow_implicit_invocation: false` in the skill's `agents/openai.yaml` keeps the skill out of
+the model's context and leaves only explicit `$skill` invocation (codex-cli's own docs; re-check
+them if a flag seems ignored) — the nearest to `disable-model-invocation: true`; `user-invocable: false` has no
 equivalent, so a hidden knowledge skill stays visible in Codex's menu. So for a skill shipping to
 both hosts, the confirmation stop in the body is the only gate both read: set the flag where it
 exists, and keep the stop in the body either way.
@@ -144,10 +132,10 @@ exists, and keep the stop in the body either way.
   the boundary, ignore the 500–900 aim, and run no trigger set (§7). Routing prose on a user-only
   skill is text nobody reads.
 - **Do not delete that line, though it routes nothing.** Codex refuses a skill whose
-  `description` is missing or empty with ``missing field `description` `` (codex-cli 0.174.0, run
-  2026-12-06), so even an explicit `$skill` call finds nothing. Claude Code does load one
-  (2.1.337, same day); its docs say it then uses the first non-empty line of the body. So the
-  line stays for two reasons only: Codex's loader, and the text beside the name in the `/` menu.
+  `description` is missing or empty with ``missing field `description` `` (codex-cli 0.174), so
+  even an explicit `$skill` call finds nothing. Claude Code does load one; its docs say it then
+  uses the first non-empty line of the body. So the line stays for two reasons only: Codex's
+  loader, and the text beside the name in the `/` menu.
 - **`disable-model-invocation: true` is also the mechanical fix for the Surprise Skill (§6).** A skill that
   deploys, publishes, spends money, messages someone, or rewrites history should be *unable* to
   auto-fire, not merely discouraged in prose. The cost: its description leaves context, so the model
@@ -172,14 +160,34 @@ Three context tiers — design for the loading path:
 The biggest structural mistake is putting tier-3 material in tier 2. Once a skill triggers, its body
 **stays in context for the rest of the session**, so every wasted line is paid for repeatedly.
 
+### The body opens with the prompt, then the detail
+
+**Every skill that does something — task or workflow — opens with its prompt: one paragraph of 2–4
+sentences directly under the title.** It is what you would hand the most capable model to get this
+job done with every detail left out: the goal, what done looks like, and the one or two constraints
+that define doing it right. Write it abstract enough that such a model would work out the method
+itself. Everything below it is the detail: what makes the run better than that prompt run cold.
+
+- **It is a prompt, not a summary of the file.** Imperative, addressed to the agent. No commands,
+  flags, paths, section pointers or lists; those are the detail.
+- **Why it comes first:** the agent reads the body top-down and acts on what it has. A reader who
+  knows the whole job in four sentences reads each later rule as a refinement of it. Without it, the
+  job has to be reconstructed from the steps, and a step the author forgot has no goal to fall back on.
+- **The test:** delete everything under the paragraph and run it. The result should be the right
+  job done less well, never a different job. If the run needs a fact to even start (which account,
+  which file), that fact belongs in the prompt.
+- **A knowledge skill has no action and so no prompt.** It opens with 2–4 sentences saying what
+  domain it explains and what the reader can do once they know it.
+- `audit-markers.ts` checks the shape (a plain paragraph of 2–4 sentences under the title). That it
+  reads as a prompt is a property, so the pre-ship checklist carries it.
+
 - **Length:** most bodies want ~100–250 lines; treat 300+ as a warning sign. **Past ~500, test every
   inline section: could its depth move to a reference, leaving one line of ruling behind?** If so, it
   is bloat. Only a stranded ruling or branch condition justifies keeping it ("it is all important" is
-  not an answer). Such a file then owes a line starting `Length verdict (§2):` (counted with `wc -l`
-  over the whole file) naming the sections that had to stay; `audit-markers.ts` checks it (hand-grep
-  traps: `references/precedents.md` §9f). This is the one statement of the rule; workflow skills
-  follow it too (their per-step budget: below).
-- **Body skeleton that works for a task skill:** the opening prompt (the kinds above) → `When to use` (+ when not) → `Goal`/success state → `Workflow` →
+  not an answer). `audit-markers.ts` lists every file over 500 lines so the test gets run; its
+  outcome goes in the commit message, never in the skill (§3, no authoring history). This is the
+  one statement of the rule; workflow skills follow it too (their per-step budget: below).
+- **Body skeleton that works for a task skill:** the opening prompt → `When to use` (+ when not) → `Goal`/success state → `Workflow` →
   `Decision rules` (If X, do Y) → `Output` → `Quality checks` → `Bundled resources`.
 - **Signpost with activation conditions**, never "see the references": write `Read
   references/schema.md only when creating or validating the event schema.` The agent shouldn't have
@@ -189,22 +197,19 @@ The biggest structural mistake is putting tier-3 material in tier 2. Once a skil
   proceed-by-default vs the one case that needs asking). Leave the restrictive half inline and push
   the permitting half into `references/` and you have made the skill **stricter than you wrote it** —
   a **silent** failure: no wrong answer to investigate, the agent just quietly refuses work it was
-  allowed to do. **Move both halves, or restate both inline and move only the evidence.** (`references/precedents.md` §4.)
+  allowed to do. **Move both halves, or restate both inline and move only the depth.**
 - **⚠️ Progressive disclosure is for DEPTH, never for the BRANCH CONDITION.** The agent decides
   whether to open a reference *before* it has read it — and it decides from the body. So a rule that
-  tells it **which way to go** has to be in the body; only the *why*, the precedent and the worked
-  detail belong outside. The failure is invisible in review, because the rule demonstrably exists: an
+  tells it **which way to go** has to be in the body; only the worked detail belongs outside. The failure is invisible in review, because the rule demonstrably exists: an
   agent meeting the second case reads a body that appears not to cover it and stops, without ever
   opening the file that answers it. **Test for it:** for each branch an agent can actually land on,
   ask *"reading the body ALONE, does it know what to do — or does it merely learn that a file
-  exists?"* If the second, hoist one line of ruling into the body and leave the evidence behind.
-  (What it cost: `references/precedents.md` §5.)
+  exists?"* If the second, hoist one line of ruling into the body and leave the depth behind.
 
 ### A safeguard goes NEXT TO the action, not in the preamble — and deliberate duplication is the mechanism
 
 A warning several screens above the step it governs mostly does not fire: the model reaches that
-step with momentum already built (an external measurement and its boundary:
-`references/precedents.md` §11). So put the warning **inside the step it governs**. If a step is
+step with momentum already built. So put the warning **inside the step it governs**. If a step is
 long, or a browser, test suite or build sits between the warning and the action, restate it right
 before the action. A rule about one command in `CLAUDE.md` belongs beside that command too.
 
@@ -221,7 +226,8 @@ A workflow skill's body *is* a procedure, so several defaults change for this ki
 **Make a copyable TODO block the first step — the guidance you are reading never reaches the agent
 that RUNS your skill.** "Register each step as a TODO" is advice to *you*; the runner reads only the
 file you shipped, to which a numbered body is skimmable prose. Put the forcing device *in the skill*,
-as its first step (after any `When to use` / `Definition of done` preamble), naming the items:
+as its first step (after the opening prompt and any `When to use` / `Definition of done` preamble),
+naming the items:
 
 ```
 ## Step 0 — register the run
@@ -252,7 +258,7 @@ one that did eight. Test every item: *could it be closed while a named sub-check
 performed?* Then split it — but **bound the splitting** at *skippable with consequence and invisibly
 so*, not *decomposable*; below that line the item stays whole and **its close carries the
 enumeration**. Unlike the marker, this is a **property**: no string detects it, so its audit is that
-per-item test plus checklist item 45 (§8 says why the distinction matters).
+per-item test plus the last item of the pre-ship checklist (§8 says why the distinction matters).
 
 **Length: a workflow skill may run past the ~100–250 default** — budget it per step, with one
 reference per deep step, keeping each step's order, branch conditions and rulings inline. The over-500
@@ -279,11 +285,11 @@ Brief a competent, fast, literal-ish, context-budgeted colleague — not a lawye
   dominates, more if options differ materially" beats "always produce exactly five." Over-constraint
   paralyses; a strong heuristic + the model's pre-training does better on the cases you can't foresee.
 
-### Under-constrain on purpose — what changed with the Claude 5 generation (as of 2026-08)
+### Under-constrain on purpose
 
-Over-constraint now costs **conflict**, not tokens: two surfaces saying opposite things make the model
-spend its reasoning reconciling you. So write the least instruction that still gets the behaviour
-(source and per-surface detail: `references/precedents.md` §8).
+With the Claude 5 generation, over-constraint costs **conflict**, not tokens: two surfaces saying
+opposite things make the model spend its reasoning reconciling you. So write the least instruction
+that still gets the behaviour.
 
 - **A skill is a lightweight guide, not a repository of everything.** Over-constrain only where the
   stakes are high (the hierarchy above); elsewhere state the goal and stop.
@@ -292,9 +298,26 @@ spend its reasoning reconciling you. So write the least instruction that still g
 - **Say it once.** A rule that belongs in a tool description, a `--help` or an enum does not also
   belong in the body, and a rule stated twice in one file is two rules waiting to diverge (§2's
   safeguard at the step aside).
-- **No host command rightsizes prose for you**; that is by hand (`references/precedents.md` §12).
-- **This guidance is generation-specific**: re-verify it when a new model family ships, and date
-  what you write.
+- **No host command rightsizes prose for you**; that is by hand.
+- **This guidance is generation-specific**: re-verify it when a new model family ships.
+
+### No authoring history — the skill says what to do, git says how it got there
+
+A skill is read by an agent about to act. Everything in it is taken as an instruction or a fact to
+act on, so a line about how the file was written is at best noise and at worst obeyed. Leave out:
+
+- **Dates**: when a rule was added, a command was run, a number was measured, a fact was verified.
+- **Iterations**: versions of the skill or its plugin, review rounds, "previously this said", what
+  an earlier draft got wrong.
+- **Evidence**: the incident behind a rule, run counts, test results, grades, task or ticket ids, a
+  `precedents` file, a length or quality verdict on the file itself.
+
+What stays is the rule and, where it changes behaviour, its reason, stated as a present-tense fact
+about the world: "the site answers anonymous requests with HTTP 402", never "measured in March over
+three runs". A reader cannot tell a rule from its backstory by tone, and every backstory line is
+paid for on every run. The history belongs in the commit message, which is where a maintainer looks
+for it. `audit-markers.ts` lists calendar dates and the usual history words as a shortlist; reading
+is the verdict.
 
 ## 4. Generalize, don't overfit
 
@@ -307,7 +330,7 @@ Optimise for the distribution of prompts you'll never see, not your three demo p
 - **An example CAGES as much as it teaches — prefer a better interface to another example.** A worked
   example narrows the model to the shape you demonstrated, so first ask whether an **expressive
   interface** carries the same information: a parameter named for its meaning, an `enum` of the legal
-  values, a `--help` stating the contract. (A host's todo tool, as of 2026-08, needs no example: `status:
+  values, a `--help` stating the contract. (A host's todo tool needs no example: `status:
   pending|in_progress|completed` plus "keep exactly one item `in_progress`" already specifies it.)
   Keep examples where the lesson is a **judgment boundary** you can't encode structurally — and there
   pick ones that **differ along axes** (short/long, clear/ambiguous, happy/edge). Five examples that
@@ -334,12 +357,12 @@ because SKILL.md is Markdown.
 
 - **inline** — short, always-needed-after-trigger: the core workflow, decision + safety rules, output shape.
 - **`references/`** — long, read-only, only-some-tasks-need-it: schemas, style guides, API docs, error
-  catalogs, and the measured precedent behind a rule whose ruling stays inline (§2).
+  catalogs, and the worked detail of a step whose ruling stays inline (§2). Never the evidence for
+  a rule (§3).
 - **`scripts/`** — deterministic work where exactness matters or the model makes mechanical mistakes
   (validate frontmatter, check the tree, convert formats, lint, parse logs). Give them `--help` and
   **verbose, LLM-readable errors** so the agent can debug a failure instead of staring at exit-1. Not
-  for judgment ("decide the positioning"). The rulings, each of which has already cost a run (the
-  why and the cases: `references/skill-scripts.md`):
+  for judgment ("decide the positioning"). The rulings (the why: `references/skill-scripts.md`):
   - **TypeScript run with bun is the default language**; Python when only Python has the library;
     anything else, bash included, only for a reason written in the file. A repo's `CLAUDE.md` may
     narrow this, and then it wins (In this marketplace).
@@ -350,8 +373,8 @@ because SKILL.md is Markdown.
     name already on `PATH`, or a quoted placeholder the agent replaces with a literal path it knows
     (the directory it loaded the skill from). Never a repo-relative path, and never `$SKILL_DIR`, which
     is not set in the agent's shell. When you fix an invocation, replace the old form. A plugin's
-    `bin/` directory was on `PATH` on some hosts and not others (as of 2026-08-26), so verify it per host before relying
-    on it.
+    `bin/` directory is on `PATH` on some hosts and not others, so verify it per host before
+    relying on it.
   - **A script refuses arguments it did not parse** (exit 2 with a one-line reason) and its errors
     say whether a failure is permanent or worth a retry.
   - **A URL argument is parsed and its host matched exactly**, and the downstream tool gets a
@@ -371,7 +394,7 @@ this checks the skill's OUTPUT and is not a test of the script itself; scripts u
 usually no test runner, which is a reason to keep them small rather than a reason to relax.
 
 📖 **`references/skill-scripts.md` before you add or grow a `scripts/` file** — why the language
-order is what it is, the bash failures that read as successes, what an unfindable command cost, and
+order is what it is, the bash failures that read as successes, how a command stays findable, and
 how to write an error a model can act on.
 
 ## 6. Anti-patterns → the fix
@@ -395,12 +418,14 @@ rule itself.
 | **Black Box Script** | bundled script fails silently | §5 — LLM-readable errors |
 | **Lint Leakage** | restates Prettier/ESLint/TS rules | say which command to run + what a failure means; don't restate the rulebook |
 | **Setup Bloat** | inlines `brew/npm install …` + env setup steps | assume the tools are installed; move install/setup to a reference the agent reads only *on failure* |
-| **Rotten Date** | silently wrong over time | §8 — date it |
+| **Rotten Fact** | silently wrong over time | §8 — isolate it and say how to re-check it |
+| **Buried Prompt** | the reader has to reconstruct the job from the steps | §2 — open with the prompt |
+| **Lab Notebook** | dates, iterations, incidents and test results sit between the rules | §3 — no authoring history |
 | **Routed Menu Item** | a skill only a person starts carries trigger phrases, and can auto-fire on a lookalike request | §1 — make it user-only, shrink the description to a label |
 | **Surprise Skill** | auto-runs destructive/expensive/private actions | §1 — confirm in the body, plus the host's flag |
 | **Decorative Checklist** | a workflow skill's steps get skimmed — the agent does 1, 3 and 7 and calls it done | §2 — the Step-0 block |
-| **All-or-Nothing Gate** | a completeness rule makes runs record *nothing* | gate the CONCLUSION, not the RECORDING: partial input is always recorded with a coverage line (`partial pass: 7/16, missing: …`); only the derived verdict waits for full coverage (`references/precedents.md` §6) |
-| **Self-Confirming Check** | a capability check that can only ever answer "no" (or "yes") | make it able to return both answers: search for a deferred tool before you call it absent (the Step-0 block's probe rule is one case, §2); date the host claim |
+| **All-or-Nothing Gate** | a completeness rule makes runs record *nothing* | gate the CONCLUSION, not the RECORDING: partial input is always recorded with a coverage line (`partial pass: 7/16, missing: …`); only the derived verdict waits for full coverage |
+| **Self-Confirming Check** | a capability check that can only ever answer "no" (or "yes") | make it able to return both answers: search for a deferred tool before you call it absent (the Step-0 block's probe rule is one case, §2) |
 
 ## 7. Test it — anecdotes aren't evals
 
@@ -412,31 +437,31 @@ You don't know a skill helps until you compare **with-skill vs. no-skill** on th
   trigger? avoid false triggers? produce leaner output? use bundled files right? stay safe?
 - **A skill whose job is getting past a block** (a 403, a login, a limit) can license workarounds
   the bare model refuses. Run the pair on the blocked case and compare what each side was willing to
-  send where — a third-party service the baseline declined is a finding (`references/precedents.md` §15).
+  send where — a third-party service the baseline declined is a finding.
 - **Heavyweight (shared/production skills):** blind A/B against a rubric (task success, correctness,
   completeness, brevity, intent, tool use, safety, recoverability). Worth building a harness once
   rather than hand-scoring every time.
 
 A user-only skill (§1) has no trigger set: the model never routes to it. Run only the task prompts.
 
-This skill's own set is `references/trigger-tests.md`. Copy its shape for yours.
+Keep the prompt set in the skill (`references/trigger-tests.md`) so the next change can re-run it;
+put the results in the commit message, never in the skill (§3). This skill's own set is
+`references/trigger-tests.md`. Copy its shape for yours.
 
 ## 8. Maintenance & safety
 
 - **A stale skill is worse than none** — it actively commands deprecated behaviour. Isolate volatile
-  facts (API versions, prices, policies), stamp them verified-on, and review skills like dependencies.
-- **Write every measurement with its boundary attached — "what this does not establish" — or it
-  reads as a conclusion and gets obeyed as one.** A number in a skill file has no author standing
-  beside it to say how far it generalises, so the next agent takes the widest reading available
-  (`references/precedents.md` §13). After each measured claim, finish the sentence *"…which does not
-  establish …"*; in a table, add a column **What it does not establish** — a shape worth stealing for
-  any skill whose output is a finding.
+  facts (API versions, prices, policies, a third-party site's behaviour), name the tool version a
+  fact is tied to, say how to re-check it, and review skills like dependencies.
+- **A number in a skill is obeyed as a rule, so give it its scope or leave it out.** It has no
+  author standing beside it to say how far it generalises, and the agent takes the widest reading
+  available. Keep only numbers the agent works with (a threshold, an expected size or speed) and
+  attach what they hold for in the same sentence: the hardware, the version, the kind of input.
 - **When you review a skill, run the commands it prescribes — don't just read them.** Prose review cannot
   see this rot: the command still exists and still looks right while privilege requirements, renamed
   flags and moved output formats have quietly broken it. Execute each on a real machine, and where one
   needs elevation or has a no-privilege alternative, **say which and prefer the alternative** — the
   version that runs unprompted beats the one that stalls on a password prompt on an unattended run.
-  (The case that proves it: `references/precedents.md` §7.)
 - **A skill's own statement of scope is a testable claim — check the body against it.** When a skill
   says some class of detail "lives elsewhere" (project specifics in a memory file, mechanics in a
   sibling skill, setup in a reference), grep the body for that class before believing it. The
@@ -445,7 +470,7 @@ This skill's own set is `references/trigger-tests.md`. Copy its shape for yours.
   project, who follows another project's hardcoded paths as if they were their own. Reconcile it in
   whichever direction is true — narrow the claim, or move the detail out and leave a placeholder.
 - **A fix aimed at one step does not bind the other steps that can produce the same bug — after you
-  patch, grep your own file for every route to that failure** (`references/precedents.md` §14). Grep
+  patch, grep your own file for every route to that failure**. Grep
   for the endpoint, flag or tool the fix names and ask which other steps reach it. Patch them in the
   same change, or point them all at one canonical recipe. If the warning would then appear in three
   places, the fix belongs one layer down — in the server, the tool schema, or a default — where it
@@ -455,8 +480,8 @@ This skill's own set is `references/trigger-tests.md`. Copy its shape for yours.
   a named check for one that is a property) and who gets swept (every plugin, or a work item that
   will). Mechanics: `references/library-maintenance.md` §1.
 - **Re-review the library on a cadence**, because skills drift as this guide changes. Run the two
-  bundled audits, then go by hand. Record the commit this guide was at, and open the next review by
-  diffing from it: `references/library-maintenance.md` §2.
+  bundled audits, then go by hand. Record the commit this guide was at in the review's own report,
+  and open the next review by diffing from it: `references/library-maintenance.md` §2.
 - **Principle of least surprise:** the skill's behaviour must not surprise someone who only read its
   description. Destructive, irreversible and external actions get the confirmation stop of §1.
 - No malware, exploit code, or instructions that exfiltrate data or evade controls. (Role-play/persona
@@ -512,11 +537,12 @@ not a check.
 4. `audit-frontmatter.ts` passes: under the 1024-character cap, `name` = directory and in the
    spec's format.
 5. The description is in the 500–900 band (the same script warns outside it).
-6. The ~10/~10 trigger set was RUN on the shipped description, and the run is recorded.
+6. The ~10/~10 trigger set was RUN on the shipped description.
 
 **Structure (§2)**
-7. The body is lean (~100–250 lines), or longer for a stated reason.
-8. Past 500 lines, it carries a `Length verdict (§2):` line that is still true.
+7. The body opens with the prompt: 2–4 sentences that, run alone, get the right job done less well
+   (a knowledge skill: 2–4 sentences on what it explains). `audit-markers.ts` checks the shape.
+8. The body is lean (~100–250 lines); past 500, every inline section passed the could-it-move test.
 9. Tier-3 material is in bundled files, each signposted with WHEN to read it.
 10. Every moved rule took both halves with it: nothing is left only-prohibited inline.
 11. Reading the body alone, the agent knows which way to go at every branch.
@@ -525,7 +551,9 @@ not a check.
 **Writing (§3–§4)**
 13. Imperative voice, with the why where it changes behaviour.
 14. Must/Never only for hard rules, Default/Prefer for the rest; no wall of caps.
-15. Each rule is stated once in this file.
+15. Each rule is stated once in this file, and nothing in it is authoring history: no dates,
+    versions of the skill, incidents, run records or verdicts on the file (`audit-markers.ts`
+    prints the shortlist).
 16. Nothing contradicts a sibling skill, `CLAUDE.md` or a tool's own description.
 17. It encodes intent and a Definition of Done, not keystrokes.
 18. Examples use generic placeholders, not your names, paths or dates.
@@ -543,11 +571,11 @@ not a check.
 27. Each script is a pure transformation: no supervising, no state, no retry.
 28. Each script is in §5's language order, or says in the file why not.
 29. A script taking a URL matches its host exactly and passes on a canonical URL.
-30. With-skill vs baseline was run on real task prompts, and recorded.
+30. With-skill vs baseline was run on real task prompts.
 
 **Maintenance and safety (§8)**
-31. Volatile facts are dated.
-32. Every measurement says what it does not establish.
+31. Volatile facts are isolated and say how to re-check them.
+32. Every number carries its scope in the same sentence.
 33. The commands the skill prescribes were RUN, not read.
 34. The skill's own scope claims hold against its body.
 35. After each fix, the file was grepped for other routes to the same failure.
@@ -560,17 +588,14 @@ not a check.
 40. Nothing hard-depends on harness specifics (fixed paths, a tool callable this turn).
 41. It was tested on each host it ships to.
 42. `plugin-dev`'s packaging checklist was run too.
-43. A workflow skill opens with a Step-0 block (§2) carrying one marker sentence verbatim
+43. A workflow skill's first step, right after the opening prompt and any preamble, is a Step-0
+    block (§2) carrying one marker sentence verbatim
     (`audit-markers.ts` checks the marker).
 44. Every item of that block maps to a named place in the body, and vice versa.
 45. No item bundles independently-skippable checks.
 
 ## Bundled resources
 
-- **`references/precedents.md`** — the measured cases behind the rulings above, plus the full source
-  and per-surface guidance for the Claude 5 reversals (§3). Read a section when you must justify a
-  rule, when you're judging how hard to apply it, or when a rule looks wrong and you want to know what
-  produced it. **You never need it to know what to do** — every ruling is inline.
 - **`references/workflow-skills.md`** — why each line of the Step-0 block is there, the body
   skeleton for a workflow skill, and the nesting mechanics for both shapes of todo tool. Read it when
   you write or fix a workflow skill's step list, or when yours can be invoked by another skill.
@@ -579,16 +604,17 @@ not a check.
   runnable form from any working directory. Read it before you add or grow a `scripts/` file.
 - **`references/library-maintenance.md`** — §8's mechanics: auditing and rolling out a mandatory
   rule, and a review anchored on a commit. Read it when you add such a rule or open a library review.
-- **`references/trigger-tests.md`** — should-fire and should-not-fire prompts for this skill and the
-  run record. Read it when you change the description, and re-run them.
+- **`references/trigger-tests.md`** — should-fire and should-not-fire prompts for this skill. Read
+  it when you change the description, and re-run them.
 - **`scripts/audit-frontmatter.ts`** — the frontmatter audit: the 1024 cap and the 500–900 band
   (a warning), missing boundaries, user-only skills (a long description, the flag set for one
   host only, or a malformed `agents/openai.yaml`), name↔directory and the name format, blank or non-string fields,
   unparseable YAML. Run it before shipping a description change and at the start of
   any library-wide sweep (§1).
-- **`scripts/audit-markers.ts`** — the two string mandates: the `Length verdict (§2):` line over 500
-  lines, and which skills carry a Step-0 marker outside code (a shortlist for your workflow
-  inventory, §8). Run it before shipping a body change past 500 lines or a workflow skill.
+- **`scripts/audit-markers.ts`** — the body checks a machine can make: the opening paragraph of
+  2–4 sentences (§2), a shortlist of authoring-history lines (§3), the files over 500 lines, and
+  which skills carry a Step-0 marker outside code (a shortlist for your workflow inventory, §8).
+  Run it before shipping any body change.
 
   Both take the marketplace root and print `--help`; read the exit code, not just the counts:
 

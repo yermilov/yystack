@@ -15,15 +15,17 @@ description: >-
 
 # plugin-dev — how a great skills marketplace looks
 
+Shape a skills marketplace so that every plugin installs cleanly on both Claude and Codex from one
+source and every change reaches the clients that already installed it. Done means both hosts'
+manifests agree, each changed plugin carries a higher version in both of its manifests, each skill
+sits in the plugin whose job covers it, and the READMEs describe what exists now. Never let a plugin
+name disappear without telling its installers.
+
 A **marketplace** is just a **git repo** that hosts installable **plugins**; a **plugin** is a
 folder of **skills** with a manifest. Hosts also accept hooks, commands, agents and MCP servers:
 writing those is the host's docs, but **packaging** them — where they sit, and that any change to
 them bumps the version (§4) — is the same as for skills. Agents install a plugin and its skills
 become available. The whole thing is plain files in git — no build step, no server.
-
-Length: past the ~250-line default because §3's hook and `agents/openai.yaml` rules, §6's flows,
-§8's five decisions and the pre-ship checklist are rulings applied while editing; the manifest
-templates and the grouping evidence already live in `references/`.
 
 Not for the `SKILL.md` prose (`skill-authoring`), an installed marketplace that looks stale
 (`marketplace-health`), toggling auto-update (`enable-autoupdate`), bootstrapping a new one
@@ -79,7 +81,7 @@ reach installed clients). Anything that doesn't serve it is noise — cut it.
 
 Each host reads its own file: `.claude-plugin/marketplace.json` (Claude) and
 `.agents/plugins/marketplace.json` (Codex). **Keep both listing the same plugins.** Differences that
-bite (verified as of 2026-11):
+bite:
 
 - For a plugin inside this repo, Claude's `source` is a **string path** and Codex's an **object**
   (`{ "source": "local", "path": … }`); each Codex entry also carries `policy` + `category` (copy them from `references/manifests.md`'s
@@ -97,8 +99,8 @@ Directory card). Keep `name`, `version` and the gist of `description` identical 
 The `SKILL.md` files are **host-agnostic** — the same body backs both hosts. Write the skill once;
 the two manifests are just packaging.
 
-**Hooks** sit in `hooks/hooks.json` at the plugin root, and neither manifest names them. As of
-2026-11 (Claude Code; codex-cli 0.169) both hosts discover that file and set `CLAUDE_PLUGIN_ROOT`
+**Hooks** sit in `hooks/hooks.json` at the plugin root, and neither manifest names them. Both hosts
+(Claude Code; codex-cli 0.169) discover that file and set `CLAUDE_PLUGIN_ROOT`
 for its commands, so one file serves both. Codex runs plugin hooks only with `hooks = true` under
 `[features]` in its config, and only after the user trusts each hook. So a hook can never be the
 only path to anything that matters, and any output its script prints must be JSON both hosts
@@ -107,7 +109,7 @@ accept (a script that prints nothing is fine; the repo's own rules may say more)
 **Codex per-skill settings** sit in an optional `agents/openai.yaml` beside a skill's `SKILL.md`:
 its `interface` block names the skill in Codex's UI, and `policy.allow_implicit_invocation: false`
 keeps the skill out of the model's context so it runs only when invoked explicitly as `$skill` — the
-nearest to Claude's `disable-model-invocation: true` (codex-cli 0.169's own docs, 2026-11-14), so
+nearest to Claude's `disable-model-invocation: true` (codex-cli 0.169's own docs), so
 never on a knowledge skill. Ship one only when you need one of those.
 
 Read `references/manifests.md` when you create a marketplace or plugin from scratch, or a host
@@ -115,7 +117,7 @@ rejects a manifest — it has a copyable template for all four manifests and for
 
 ## 4. Version discipline — the gotcha that hides your work
 
-Host behaviour below verified as of 2026-11; re-check it when a host changes its update flow.
+The host behaviour below is volatile: re-check it when a host changes its update flow.
 Marketplace clients cache aggressively and key updates off the **declared version**. Get this wrong
 and edits silently never reach anyone.
 
@@ -125,7 +127,7 @@ and edits silently never reach anyone.
   in only one manifest leaves the other host stale.
 - **Must:** when the marketplace's plugin **list** changes (a plugin ADDED or REMOVED), also bump
   `metadata.version` in `.claude-plugin/marketplace.json` — Claude caches the marketplace manifest
-  keyed on that version (documented behaviour as of 2026-11, not measured here), so without the bump
+  keyed on that version (documented behaviour), so without the bump
   `Check for updates` reports "no change" and the new plugin never appears in Claude Code's plugin
   browser. (Per-plugin bumps re-pull a plugin's *contents*; the marketplace `metadata.version` is
   what makes clients re-pull the *manifest* and discover new plugins.) Bump it too when you edit an
@@ -134,7 +136,7 @@ and edits silently never reach anyone.
   marketplace manifest has no version to bump: Codex lists every plugin in its snapshot of the
   marketplace, so a new one shows up as `not installed` in `codex plugin list` once that snapshot
   refreshes (`codex plugin marketplace upgrade`), and the user installs it with
-  `codex plugin add <plugin>@<marketplace>` (codex-cli 0.169, 2026-11-18).
+  `codex plugin add <plugin>@<marketplace>` (codex-cli 0.169).
 - **Default:** semver-ish — patch for a skill edit; minor for adding, removing, renaming or moving
   a skill; and treat a new plugin as a marketplace minor bump too. Any increase satisfies the
   checker; the size only tells installers how much changed.
@@ -166,7 +168,7 @@ Three rules run through every flow below, stated once here:
   a move; a qualified `<old-plugin>:<skill>` does not. So write bare names by default, and qualify
   one only to disambiguate two skills that share a name.
 - **(N) A plugin name that disappears strands its installers** — both hosts key an install as
-  `<plugin>@<marketplace>` (observed 2026-11-14 in Claude Code's installed-plugins file and Codex's
+  `<plugin>@<marketplace>` (in Claude Code's installed-plugins file and in Codex's
   config), so after a rename, a split that moves skills into a new plugin, a merge or a removal, auto-update
   keeps serving the old install and the skills are simply gone for those users. Say so in the README
   (and the changelog, if you keep one) — with the install command for the new name, or that the

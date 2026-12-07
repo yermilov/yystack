@@ -4,7 +4,7 @@ Read this when the owner reports drop-outs and you are about to log the router's
 
 ## Uptime without the admin password (UPnP)
 
-Many consumer routers run miniupnpd (as of 2026-11), and UPnP answers an unauthenticated query from the LAN.
+Many consumer routers run miniupnpd, and UPnP answers an unauthenticated query from the LAN.
 `bun run "<skill dir>/scripts/upnp-uptime.ts" [--json]` does steps 1–4 in one read-only shot; the steps are here for a router the script does not understand, or for a host with a UPnP client of its own (without Bun, the owner's admin session is the usual route):
 
 1. SSDP-discover `urn:schemas-upnp-org:service:WANIPConnection:1`, then `WANIPConnection:2` and
@@ -72,7 +72,7 @@ Caveats, each of which has produced a wrong verdict:
 1. **Drop the boots someone's hands caused.** Match each boot against when anyone touched the kit
    (re-plugging, moving it, working on the cabling: any timestamped record of the handling, such as
    a photo's capture time, is a usable clock once you know whether it is local time or UTC). A boot within minutes of handling is not evidence of a
-   fault, though it does point at a loose power plug (📖 `precedents.md`).
+   fault, though it does point at a loose power plug.
 2. **Rule out load:** compare WAN Mbit/s in the 5 min before each boot with the busiest windows that had
    no boot.
 3. **The power test the owner can run without a password:** put the router (and the ONT, if any) on a

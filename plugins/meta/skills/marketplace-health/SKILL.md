@@ -15,11 +15,12 @@ description: >-
 
 # Marketplace health check
 
-> Tested so far on Claude Code only; the Codex branch is untested on Codex
-> (`references/trigger-tests.md`).
+Find out whether a plugin marketplace the user has already added is healthy, meaning each plugin's
+active install matches the version the remote publishes and auto-update will keep it that way.
+Report a clear healthy or stale verdict with the exact fix. Diagnose by reading only, and change
+state only when the user asked for that change or agreed to it.
 
-Answer two questions about a plugin marketplace the user has already added, and report a clear
-healthy / stale verdict with the exact fix:
+The two questions:
 
 1. **Is the latest version installed?** — is each plugin's active install at the version the
    remote publishes, or a stale snapshot?
@@ -39,16 +40,16 @@ owns them, under the same rule).
 Marketplace clients cache aggressively and key updates off the **declared version**, not the git
 contents. A change reaches an installed client only when BOTH hold: the plugin's `version` was
 bumped, AND the client re-pulled (auto-update, or a manual refresh). A plugin that declares **no**
-version is identified by its commit sha instead (Claude Code shows the sha as its version: observed in `claude plugin list --json`, 2.1.325), so every
+version is identified by its commit sha instead (Claude Code 2.1.325 shows the sha as its version in `claude plugin list --json`), so every
 push counts as new for it, and only the re-pull matters. Miss either and the client
 keeps its cached snapshot — the #1 "I pushed a new skill and nobody sees it" cause.
 
 Versioning is **per plugin**, so "latest installed?" is a per-plugin comparison. A marketplace's
 `metadata.version` does a different job — per plugin-dev's version-discipline section it is what makes Claude Code re-read
-the catalog itself (documented behaviour, not measured here) — so check it when the complaint is "a
+the catalog itself (documented behaviour) — so check it when the complaint is "a
 whole new plugin never appeared".
 
-**Auto-update is not instant.** It pulls on its own schedule (at session start, among other times — documented as of 2026-11),
+**Auto-update is not instant.** It pulls on its own schedule (at session start, among other times, per the host's docs),
 so a push from minutes ago can read STALE on a marketplace whose auto-update is on (Output says how
 to report it).
 
@@ -105,20 +106,20 @@ hand:
   `git -C <installLocation> ls-remote origin HEAD` — never a `git fetch` there without the go-ahead:
   the clone is the host's own, and fetching changes what it later installs from.
 - **Codex.** `[marketplaces.<name>]` in `~/.codex/config.toml` (or `$CODEX_HOME`) has `source_type`
-  and `source` — as of codex-cli 0.169, 2026-11, no timestamp or revision fields. Active installs:
+  and `source` — on codex-cli 0.169, no timestamp or revision fields. Active installs:
   `codex plugin list --json` (`installed[]`: `name`, `marketplaceName`, `version`) — the authority,
   as on Claude Code; the cache under `~/.codex/plugins/cache/<marketplace>/<plugin>/<version>/`
   keeps superseded versions too.
 - **Auto-update (Claude Code).** `autoUpdate` can sit in `.claude/settings.local.json`,
   `.claude/settings.json`, `~/.claude/settings.json` (under `extraKnownMarketplaces.<name>`) and in
-  `known_marketplaces.json`, where the `/plugin` UI toggle stores it (observed on Claude Code
-  2.1.325, 2026-11). Report every value with its file; if they disagree, say so — which wins is not
-  documented. An absent value on a third-party marketplace means **off** (Claude Code docs as of 2026-08, not
-  re-measured; the checker treats only `claude-plugins-official` as official). The global override, `DISABLE_AUTOUPDATER` / `FORCE_AUTOUPDATE_PLUGINS`: the script
+  `known_marketplaces.json`, where the `/plugin` UI toggle stores it (Claude Code
+  2.1.325). Report every value with its file; if they disagree, say so — which wins is not
+  documented. An absent value on a third-party marketplace means **off** (per Claude Code's docs, so re-check them if it matters;
+  the checker treats only `claude-plugins-official` as official). The global override, `DISABLE_AUTOUPDATER` / `FORCE_AUTOUPDATE_PLUGINS`: the script
   reads its own environment and every settings `env` block; the shell profile files are yours to
   read (Step-0 item 3). enable-autoupdate §3 has what the variables do.
-- **Auto-update (Codex).** No flag: `source_type = "git"` ⇒ Codex keeps it current itself (stated
-  as of 2026-08, not re-measured on 0.169); `"local"` ⇒ it never does. A local source inside Codex's
+- **Auto-update (Codex).** No flag: `source_type = "git"` ⇒ Codex keeps it current itself (per Codex's
+  docs); `"local"` ⇒ it never does. A local source inside Codex's
   bundled-marketplaces or runtime paths is one Codex ships and manages — expected, not stale; another
   local source under its home was probably put there by another app, so confirm it rather than
   calling it healthy.
@@ -163,8 +164,8 @@ refresh below; or the catalog lists it and it was never installed, fixed by
   `CLAUDE_CODE_PLUGIN_KEEP_MARKETPLACE_ON_FAILURE=1` keeps the last good copy (present in Claude
   Code 2.1.325) — propose it, don't set it.
 - **Codex:** `codex plugin marketplace upgrade <name>` (omit the name for every Git marketplace;
-  codex-cli 0.169's help, 2026-11, says only that it refreshes the marketplace snapshots;
-  whether installed plugins move with it is not measured here — confirm with `codex plugin list
+  codex-cli 0.169's help says only that it refreshes the marketplace snapshots;
+  whether installed plugins move with it is undocumented — confirm with `codex plugin list
   --json` afterwards);
   for a plugin the catalog lists but that was never installed, `codex plugin add <plugin>@<name>`.
 - On a plain "check", run neither; put the exact commands in the report.

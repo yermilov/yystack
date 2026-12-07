@@ -11,7 +11,7 @@
 
 "Register each step as a TODO" is advice to the **author**, and the author is not present at run
 time. The agent that runs a skill reads only the file you shipped, and a numbered body reads to it as
-skimmable prose. Every line of the copyable block exists because a real run failed without it:
+skimmable prose. Every line of the copyable block prevents one failure:
 
 | Line of the block | What it prevents |
 | --- | --- |
@@ -20,7 +20,7 @@ skimmable prose. Every line of the copyable block exists because a real run fail
 | naming the items **1..N** in the block itself | the runner inventing its own coarser list |
 | "register the **conditional** steps too, completing a moot one with that reason" | a branch quietly dropping items, or skipped steps left open — either way an unfinished list stops meaning unfinished work |
 | "**SEARCH** for the tool first" | a host that defers or renames its planner reading as a host that has none |
-| "**anything that creates items** and marks them in progress/completed IS that tool" | the search running, returning the planner, and the runner not recognising it — measured 2026-08-12 in 3 of 33 runs of one workflow on one host, after the search line alone shipped (`precedents.md` §9h) |
+| "**anything that creates items** and marks them in progress/completed IS that tool" | the search running, returning the planner, and the runner not recognising it, which the search line alone does not stop |
 | "**two** empty results are a real absence on this host — say so plainly" | the opposite failure: a host that really has no planner, where an agent told only "you searched for the wrong name" can never conclude so, and its honest report reads as not having looked |
 | "the **SESSION's** own planner, never an external tracker" | run bookkeeping written into somebody's real backlog — an outward action nobody asked for |
 | the reply-list **fallback** | the runner improvising "I'll track it inline", which is indistinguishable in the report from tracking nothing |
@@ -32,7 +32,7 @@ parts. The heading is yours to pick, and so is the sentence that opens the block
 section starting "Register these as TODOs and work the list" reads fine. Skills that open that way
 carry `Register them in this session's own todo/plan tool` a line later, and that sentence is what
 makes them conforming — copy that shape, not just the opening. Everything else in the block is
-not free: each line in the §1 table stops a measured failure, so keep what every line does, even
+not free: each line in the §1 table stops a failure, so keep what every line does, even
 where you reword it.
 
 ## 3. Granularity — why the bound is half the rule
@@ -63,7 +63,7 @@ Position never carries the order; the gate does.
 
 ## 5. Body skeleton for a workflow skill
 
-`When to use` (+ when not) → `Definition of done` → **the Step-0 block** → one `## N. <step>` section
+The opening prompt (SKILL.md §2) → `When to use` (+ when not) → `Definition of done` → **the Step-0 block** → one `## N. <step>` section
 per step, each opening with its own one-line prompt and then the how-to-do-it-well → branch/decision
 rules → `Output` → `Bundled resources`.
 
@@ -74,5 +74,5 @@ while the numbering lines up.
 ## 6. Paying for the steps with `references/`
 
 A long workflow still pays tier-2 cost: the body stays in context all session, which is why
-SKILL.md §2 budgets it per step with one reference per deep step. What moves out is the evidence,
+SKILL.md §2 budgets it per step with one reference per deep step. What moves out is the worked detail,
 the long alternate paths and the platform detail, signposted by the step that opens it ("Read `references/browser.md` before your first browser call").
