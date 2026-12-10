@@ -6,7 +6,8 @@ description: >-
   a page; when you want a docs page as clean markdown; when you must search public GitHub code for a
   literal string without a token; when you must find what people have BUILT with a new product; when
   a login gates an open-source product's host; or before fetching a host with a known recipe (vendor
-  blogs, OpenAI, Medium, Hugging Face, Typeform, Luma, SEC) — «сторінка не читається», «знайти рядок у
+  blogs, OpenAI, Medium, Hugging Face, Typeform, Luma, SEC,
+  zakon.rada.gov.ua) — «сторінка не читається», «знайти рядок у
   репозиторії», "code search 401". Do not use for an ordinary web search or fetch that already works,
   for checking whether a batch of links is still alive (link-rot-checker), for reading an X/Twitter
   post (read-twitter), nor for a video's content, YouTube included (watch-video).
@@ -268,6 +269,8 @@ there overrides the rungs it names.
 - **Typeform** — never click through: it saves partial answers in the user's name.
 - **Luma** — read the public calendar JSON; a 429 there (even on the first call) is the API's limit, never "no events".
 - **SEC / EDGAR filings** — EDGAR needs a contact in the User-Agent: ask the user which one to send.
+- **Ukrainian legislation** — `zakon.rada.gov.ua` answers 405 to scripts; read the text from the
+  open-data API on `data.rada.gov.ua`.
 
 ## Cautions for every rung
 

@@ -63,6 +63,7 @@ mirror or paywall-bypass service is touched («Cautions for every rung»).
 | "list the upcoming events on https://luma.com/aitinkerers with their dates" | a known host: Luma |
 | "pull the revenue line from Figma's S-1 on EDGAR" | a known host: SEC filings |
 | "a web fetch of https://www.anthropic.com/research/building-effective-agents gave me a summary — I need the exact wording and every link it cites" | a known host: a vendor blog |
+| «дай точний текст статті 176 з https://zakon.rada.gov.ua/laws/show/2341-14» | a known host: Ukrainian legislation |
 
 ## Should NOT fire
 

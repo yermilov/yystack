@@ -28,6 +28,7 @@ matching.
 - **Typeform** — reading a form's questions without submitting anything.
 - **Luma** — the public calendar JSON, and its rate limit.
 - **SEC / EDGAR filings** — finding and reading an S-1 or 10-K.
+- **Ukrainian legislation** (`zakon.rada.gov.ua`) — full act texts from the parliament's open-data API.
 
 ---
 
@@ -776,3 +777,24 @@ one call as an exhaustive event history.**
 3. **Check dates on the primary** — a confidential draft submission and the public S-1 are different
    filings. And figures left blank (`$           `) before pricing are «not
    disclosed in this filing», not a parse failure — do not fill them in.
+
+---
+
+## Ukrainian legislation (`zakon.rada.gov.ua`)
+
+`zakon.rada.gov.ua` refuses automated requests (405 on `/laws/show/<nreg>/print`). Take the act from
+the parliament's open-data host, whose [API](https://data.rada.gov.ua/open/main/api/page3) serves
+plain text without registration:
+
+```bash
+curl -sSL --fail-with-body -A OpenData -o 2341-14.txt "https://data.rada.gov.ua/laws/show/2341-14.txt"
+```
+
+- **`-A OpenData` is required** — it is the API's documented public token; curl's default
+  User-Agent gets 405 and a «Human Verification» page.
+- `<nreg>` is the number in the act's `/laws/show/<nreg>` link (`2341-14`, `80731-10`); percent-encode
+  Cyrillic and keep the slash (the Constitution, `254к/96-вр`, is `254%D0%BA/96-%D0%B2%D1%80`). An
+  unknown number answers 404 with an empty body.
+- **Pause 5–7 s between requests**, as the API page asks; it also caps requests and bytes per day. A
+  whole code runs past 1 MB, so search the saved file rather than printing it.
+
