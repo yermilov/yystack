@@ -14,9 +14,22 @@ disallowed. "Fired" = a `Skill` call naming exactly this skill. Run it in the fu
 other plugins installed) and isolated (`--setting-sources project`, so no other installed plugin
 competes for the prompt).
 
-**How to run on Codex:** one `codex exec --json --ignore-user-config -s read-only --ephemeral` per
-prompt, the skill copied into an empty workspace's `.agents/skills/`. "Fired" = a command reading its
-`SKILL.md`.
+**How to run on Codex:** one run per prompt, the skill copied into an empty workspace's
+`.agents/skills/`:
+
+```bash
+codex exec --json --ignore-user-config -s read-only --skip-git-repo-check --ephemeral \
+  --disable apps --disable plugins --disable remote_plugin --disable in_app_browser \
+  --disable in_app_local_automation --disable guardian_approval -c 'approval_policy="never"' \
+  -C <workspace> "<prompt>" < /dev/null
+```
+
+The `--disable` flags are what stops a test prompt from acting: `-s read-only` confines only the
+shell, and the account's connected apps (cloud drives, pages) stay writable without them, even with
+the user config ignored. Feature names as of codex-cli 0.177.3; confirm them with
+`codex features list`.
+
+"Fired" = a command reading its `SKILL.md`.
 
 ## Task prompts — with the skill vs without it
 

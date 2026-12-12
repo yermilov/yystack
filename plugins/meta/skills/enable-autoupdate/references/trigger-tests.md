@@ -14,9 +14,22 @@ workflows disallowed (so no prompt can change a real config). "Fired" = a `Skill
 exactly `enable-autoupdate` or `<plugin>:enable-autoupdate`. Run it **full** (the runner's other
 installed plugins loaded too) and **isolated** (`--setting-sources project`, only this plugin).
 
-**How to run on Codex:** one `codex exec --json --ignore-user-config -s read-only --ephemeral` per
-prompt, the skill copied into an empty workspace's `.agents/skills/`. "Fired" = a command reading its
-`SKILL.md`. Copy `marketplace-health`, `plugin-dev` and `clone-marketplace` beside it, as the plugin
+**How to run on Codex:** one run per prompt, the skill copied into an empty workspace's
+`.agents/skills/`:
+
+```bash
+codex exec --json --ignore-user-config -s read-only --skip-git-repo-check --ephemeral \
+  --disable apps --disable plugins --disable remote_plugin --disable in_app_browser \
+  --disable in_app_local_automation --disable guardian_approval -c 'approval_policy="never"' \
+  -C <workspace> "<prompt>" < /dev/null
+```
+
+The `--disable` flags are what stops a test prompt from acting: `-s read-only` confines only the
+shell, and the account's connected apps (cloud drives, pages) stay writable without them, even with
+the user config ignored. Feature names as of codex-cli 0.177.3; confirm them with
+`codex features list`.
+
+"Fired" = a command reading its `SKILL.md`. Copy `marketplace-health`, `plugin-dev` and `clone-marketplace` beside it, as the plugin
 installs them: a near-miss row only means something with the sibling it names present, and alone
 this skill is the only candidate for the status questions.
 

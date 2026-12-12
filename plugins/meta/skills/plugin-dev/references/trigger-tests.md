@@ -17,8 +17,22 @@ workflows disallowed. "Fired" = a `Skill` call whose skill is exactly `plugin-de
 it **full** (the runner's other installed plugins loaded too, so they compete for the prompt) and
 **isolated** (`--setting-sources project`, only this plugin).
 
-**How to run on Codex:** `codex exec --ignore-user-config -s read-only` in a fresh directory holding
-copies of the skills under `.agents/skills/`. "Fired" = a command that opens this skill's `SKILL.md`.
+**How to run on Codex:** one run per prompt, in a fresh directory holding copies of the skills under
+`.agents/skills/`:
+
+```bash
+codex exec --json --ignore-user-config -s read-only --skip-git-repo-check --ephemeral \
+  --disable apps --disable plugins --disable remote_plugin --disable in_app_browser \
+  --disable in_app_local_automation --disable guardian_approval -c 'approval_policy="never"' \
+  -C <workspace> "<prompt>" < /dev/null
+```
+
+The `--disable` flags are what stops a test prompt from acting: `-s read-only` confines only the
+shell, and the account's connected apps (cloud drives, pages) stay writable without them, even with
+the user config ignored. Feature names as of codex-cli 0.177.3; confirm them with
+`codex features list`.
+
+"Fired" = a command that opens this skill's `SKILL.md`.
 Copy the sibling skills too: "create my own skills marketplace like this one" may load this skill
 beside `clone-marketplace`, which is acceptable because that skill's own flow runs this skill's
 checker.

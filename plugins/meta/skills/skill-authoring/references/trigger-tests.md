@@ -19,10 +19,25 @@ subagents and workflows disallowed. "Fired" = a `Skill` call naming this skill. 
 the runner's other installed plugins loaded (they compete for the prompt), and isolated with
 `--setting-sources project`.
 
-**How to run it on Codex:** one `codex exec` per prompt, `--ignore-user-config`, a read-only
-sandbox, the skill copied into the empty workspace as `.agents/skills/skill-authoring`; "fired" = a
-command that opens its `SKILL.md`. User-level skills still load, so it is not fully isolated, and a
-skill alone in the workspace makes "write a README for this repo" describe the skill. A host over
+**How to run it on Codex:** one run per prompt, the skill copied into the empty workspace as
+`.agents/skills/skill-authoring`:
+
+```bash
+codex exec --json --ignore-user-config -s read-only --skip-git-repo-check --ephemeral \
+  --disable apps --disable plugins --disable remote_plugin --disable in_app_browser \
+  --disable in_app_local_automation --disable guardian_approval -c 'approval_policy="never"' \
+  -C <workspace> "<prompt>" < /dev/null
+```
+
+The `--disable` flags are what stops a test prompt from acting: `-s read-only` confines only the
+shell, and the account's connected apps (cloud drives, pages) stay writable without them, even with
+the user config ignored. Feature names as of codex-cli 0.177.3; confirm them with
+`codex features list`. Before the first row, and after a codex upgrade, check that they hold:
+run the same command with a prompt that asks `functions.exec` to print `ALL_TOOLS.map(t => t.name)`
+and call nothing else. The list must print and hold no `mcp__codex…` name.
+
+"Fired" = a command that opens its `SKILL.md`. User-level skills still load, so it is not fully
+isolated, and a skill alone in the workspace makes "write a README for this repo" describe the skill. A host over
 Codex's skills budget shows no descriptions at all and measures nothing. Results vary by two or
 three prompts between repeats of one description, so run a changed description more than once
 before reading a difference.
