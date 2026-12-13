@@ -1,7 +1,8 @@
 # Installing a local transcriber (whisper.cpp)
 
-Read this only when `whisper-cli` is missing or the model file is absent, and only after the user said
-yes: the model is a 1.6 GB download, and asking to look at a clip is not consent to that.
+Read this only when `whisper-cli` is missing or does not run, or the model file is absent, and install
+only after the user said yes: the model is a 1.6 GB download, and asking to look at a clip is not consent
+to that.
 
 ## The binary
 
@@ -10,6 +11,11 @@ yes: the model is a 1.6 GB download, and asking to look at a clip is not consent
 | macOS with Homebrew | `brew install whisper-cpp` (gives `whisper-cli`) |
 | Linux / WSL | build it: `git clone https://github.com/ggml-org/whisper.cpp && cd whisper.cpp && cmake -B build && cmake --build build -j --config Release` — the binary is `build/bin/whisper-cli`: put that directory on `PATH`, or use the full path wherever `SKILL.md` says `whisper-cli` |
 | Windows | use WSL: the skill's commands assume a POSIX shell |
+
+**Installed, but it dies at once** (on macOS `dyld: Library not loaded: …libggml….dylib`, exit 134):
+Homebrew upgraded `ggml` and left `whisper.cpp` built against the old one. `brew upgrade whisper.cpp`
+repairs it, with no model download; `brew upgrade --dry-run whisper.cpp` lists what else it would
+touch. It still changes the user's software, so ask first.
 
 A sandboxed host that cannot install anything has no route: say the clip cannot be transcribed here and
 do the visual pass alone — never report as if you had heard it.

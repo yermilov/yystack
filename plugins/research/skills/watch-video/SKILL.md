@@ -116,8 +116,9 @@ frames where it points. Exit 1 prints ffmpeg's error; `--help` lists the rest. N
 report frames and audio as "not done: no ffmpeg here", never as "no audio". Portrait phone video carries a rotation flag that ffmpeg applies, so
 frames come out upright even when `ffprobe` reports landscape dimensions.
 
-**3. Transcribe.** Check for both halves: the binary (`command -v whisper-cli`, or the full path of a
-build that is not on PATH — `references/install-transcriber.md`) and a model
+**3. Transcribe.** Check for both halves: the binary, by RUNNING it (`whisper-cli --help >/dev/null 2>&1; echo $?`
+prints 0; `command -v` also finds a broken one. A build that is not on PATH, or one that exits
+non-zero — `references/install-transcriber.md`) and a model
 (`ls ~/.cache/whisper.cpp/ggml-*.bin`; any one will do, large-v3-turbo preferred). If either is
 missing, **say the first run installs software and downloads 1.6 GB, and get a yes** — a request to look at a clip is not consent to that. Then follow
 `references/install-transcriber.md`. No way to install one here → say the clip cannot be transcribed
