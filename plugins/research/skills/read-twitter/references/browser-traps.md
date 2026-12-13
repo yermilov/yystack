@@ -31,6 +31,12 @@ believed from an instrument that never moved.
     ladder (`«`→`«L»` first, then `?`→`«Q»`, `&`→`«A»`, `=`→`«E»`; undone on your side in the
     order given there) — the canonical form for both
     skills. An allowlist filter that keeps `=` still trips the redactor.
+- **The same kind of driver also cuts a long page-script result** (about 1,000 characters, ending in
+  `[TRUNCATED]`), which is too little for a collected reply thread. Do not page through it in slices:
+  put the text into the page and take it with the page-text tool, which has its own, far larger limit:
+  `const a=document.createElement('article'); a.style.whiteSpace='pre-wrap'; a.textContent=out;
+  document.body.replaceChildren(a)`. This destroys the page, so collect everything first (and keep it
+  in `sessionStorage`), then navigate again if you need more. Strip `?`, `&` and `=` as above.
 - ⚠️ **Collapsed `<details>` content is absent from `innerText`, and opening them on the live DOM
   does not fix it — reparse the raw HTML instead.** On a page whose every substantive
   section sits in `<details>`, `innerText.length` can be ~6 KB against ~155 KB of HTML, and a
