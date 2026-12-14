@@ -17,10 +17,12 @@ Options:
   --model-file <file>  File name of the model the server must have loaded (default: not checked)
   --adapter <file>     File name the applied adapter must have
                        (default: Inkling-2-Mini-pi-adapted-lora-F16.gguf)
-  --no-lora            Require that NO adapter is applied (a plain base model)
+  --no-lora            Require that NO adapter is applied (a plain base model). Not needed for
+                       Inkling-2-Mini-pi-adapted-Q8_0.gguf, which has the pi adapter merged
+                       into its weights: the check knows that file and requires none on top
   --wake               Allow the adapter read to wake a sleeping server (reloads the model)
-  --pi-config <path>   Also check this pi models.json: the provider must list <alias>, and
-                       once, and that model's effective baseUrl (its own, else the
+  --pi-config <path>   Also check this pi models.json: the provider must list <alias>
+                       exactly once, and that model's effective baseUrl (its own, else the
                        provider's) must be exactly <origin>/v1 and its effective "api" must be
                        "openai-completions", its contextWindow must be set and at most
                        --min-ctx (pi assumes 128000 when it is missing), and no apiKey or
@@ -48,6 +50,8 @@ Exit codes:
   4  everything else passed, but the server is asleep, or does not say whether it is,
      and the adapter was not read; re-run with --wake to read it
   5  a llama.cpp server is still loading its model (503 "Loading model"); wait and re-run
+  6  this shell may not open loopback connections (a sandbox), so nothing is known about the
+     port; re-run where the network is allowed
 
 The --pi-config check is a reading of the file by this script's rules, not pi's own
 resolution of it.
@@ -154,8 +158,19 @@ function parseArgs(argv: string[]) {
 
 type Reply = { status: number; body: unknown };
 
-/** `null` = the read failed. `refused` tells "nothing listens" from "something is there". */
-async function getJson(url: string, timeoutMs = 5000): Promise<Reply | null | "refused"> {
+// A refused connection means the port is free, and the name of that error depends on the bun
+// version: "ConnectionRefused" or "ECONNREFUSED".
+const REFUSED_CODES = ["ConnectionRefused", "ECONNREFUSED"];
+// A sandbox that blocks the network answers every connect with one of these, for a free port and
+// for a healthy server alike.
+const BLOCKED_CODES = ["EPERM", "EACCES"];
+
+// The card's other way to run this model: the adapter merged into the base weights. The file name
+// may carry a cache prefix, so it is matched at the end.
+const MERGED_MODEL = "Inkling-2-Mini-pi-adapted-Q8_0.gguf";
+
+/** `null` = the read failed for a reason that says nothing about the port. */
+async function getJson(url: string, timeoutMs = 5000): Promise<Reply | null | "refused" | "blocked"> {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), redirect: "error" });
     const text = await res.text();
@@ -165,12 +180,13 @@ async function getJson(url: string, timeoutMs = 5000): Promise<Reply | null | "r
       return { status: res.status, body: null };
     }
   } catch (e) {
-    return isRecord(e) && e.code === "ConnectionRefused" ? "refused" : null;
+    const code = isRecord(e) ? String(e.code) : "";
+    return REFUSED_CODES.includes(code) ? "refused" : BLOCKED_CODES.includes(code) ? "blocked" : null;
   }
 }
 
 /** Only a 200 answer's body is evidence; an error status with a plausible body is not. */
-const reply = (r: Reply | null | "refused"): Reply | null => (r === "refused" || r === null || r.status !== 200 ? null : r);
+const reply = (r: Reply | null | "refused" | "blocked"): Reply | null => (r === null || typeof r === "string" || r.status !== 200 ? null : r);
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -180,11 +196,12 @@ function sameEndpoint(a: string, b: string): boolean {
   return norm(a) === norm(b);
 }
 
-async function checkServer(opts: ReturnType<typeof parseArgs>): Promise<Check[] | "loading" | null> {
+async function checkServer(opts: ReturnType<typeof parseArgs>): Promise<Check[] | "loading" | "blocked" | null> {
   const first = await getJson(`${opts.url}/health`);
   if (first === "refused") return null;
+  if (first === "blocked") return "blocked";
   if (first === null) {
-    return [{ name: "health", ok: false, detail: "the port answers, but not as a llama.cpp server (redirect, timeout or a non-HTTP reply)" }];
+    return [{ name: "health", ok: false, detail: "the /health read failed (a redirect, a timeout, a dropped connection or a non-HTTP reply): the port is not free, and this is not a healthy llama.cpp server" }];
   }
   const health = first;
   const loadingReply = isRecord(health.body) && isRecord(health.body.error) && String(health.body.error.message).includes("Loading model");
@@ -196,12 +213,16 @@ async function checkServer(opts: ReturnType<typeof parseArgs>): Promise<Check[] 
   const models = reply(await getJson(`${opts.url}/v1/models`));
   const ids =
     models && isRecord(models.body) && Array.isArray(models.body.data)
-      ? models.body.data.filter(isRecord).map((m) => String(m.id))
+      ? models.body.data.filter(isRecord).map((m) => m.id).filter((id): id is string => typeof id === "string" && id !== "")
       : [];
   checks.push({
     name: "alias",
     ok: ids.includes(opts.alias),
-    detail: ids.length ? `server lists: ${ids.join(", ")}` : "no model list — is this a llama.cpp server?",
+    detail: !ids.length
+      ? "no model list — is this a llama.cpp server?"
+      : ids.includes(opts.alias)
+        ? `server lists: ${ids.join(", ")}`
+        : `server lists: ${ids.join(", ")} (need ${opts.alias}; a server started with one model ignores the requested name, so pi can still work)`,
   });
 
   const props = reply(await getJson(`${opts.url}/props`));
@@ -213,8 +234,9 @@ async function checkServer(opts: ReturnType<typeof parseArgs>): Promise<Check[] 
     ok: Number.isFinite(ctx) && ctx >= opts.minCtx,
     detail: Number.isFinite(ctx) ? `${ctx} tokens per slot (need >= ${opts.minCtx})` : "/props did not report n_ctx",
   });
+  const loaded = String(body.model_path ?? "").split("/").pop() ?? "";
+  const merged = loaded.endsWith(MERGED_MODEL);
   if (opts.modelFile) {
-    const loaded = String(body.model_path ?? "").split("/").pop() ?? "";
     checks.push({ name: "model", ok: loaded === opts.modelFile, detail: `server loaded "${loaded}" (need ${opts.modelFile})` });
   }
   // Only an explicit `false` counts as awake: an unreadable /props must not lead to a read that wakes.
@@ -238,16 +260,23 @@ async function checkServer(opts: ReturnType<typeof parseArgs>): Promise<Check[] 
     const names = adapters.map((a) => (typeof a.path === "string" ? (a.path.split("/").pop() ?? "") : "(no path)"));
     // Only a real number counts: Number(true) is 1.
     const scales = adapters.map((a) => (typeof a.scale === "number" ? a.scale : NaN));
-    const ok = opts.lora ? adapters.length === 1 && names[0] === opts.adapter && scales[0] === 1 : adapters.length === 0;
-    const need = opts.lora ? `need exactly ${opts.adapter} at scale 1` : "need none (--no-lora)";
+    const wantLora = opts.lora && !merged;
+    const ok = wantLora ? adapters.length === 1 && names[0] === opts.adapter && scales[0] === 1 : adapters.length === 0;
+    const need = wantLora
+      ? `need exactly ${opts.adapter} at scale 1`
+      : merged
+        ? "need none: the pi adapter is already merged into this model file"
+        : "need none (--no-lora)";
     checks.push({
       name: "lora",
       ok,
       detail: adapters.length
         ? `${names.map((n, k) => `${n} at scale ${scales[k]}`).join(", ")} (${need})`
-        : opts.lora
+        : wantLora
           ? "no adapter loaded — the server was started without --lora"
-          : "no adapter loaded, as expected",
+          : merged
+            ? "the pi adapter is merged into this model file, and none is loaded on top, as expected"
+            : "no adapter loaded, as expected",
     });
   }
   return checks;
@@ -302,15 +331,26 @@ async function checkPiConfig(opts: ReturnType<typeof parseArgs>): Promise<Check[
           ? `"${opts.alias}" is listed ${matches.length} times (case ignored) — keep one entry`
           : `"${opts.alias}" missing (found: ${models.map((m) => String(m.id)).join(", ") || "none"})`,
   });
-  // pi lets a model override its provider's baseUrl and api, so the effective values are what count.
+  // pi lets a model override its provider's baseUrl and api, so the effective values are what count,
+  // and without one matching model entry there are none to read: pi-model has already failed then.
   // A key that is present on the model wins even when its value is null: pi does not inherit then.
-  const pick = (key: string) => (model && key in model ? model[key] : provider[key]);
-  const rawUrl = pick("baseUrl");
-  checks.push({
-    name: "pi-baseUrl",
-    ok: typeof rawUrl === "string" && sameEndpoint(rawUrl, `${opts.url}/v1`),
-    detail: `${shown(rawUrl)}${model && "baseUrl" in model ? " (set on the model)" : ""} (need the string "${opts.url}/v1")`,
-  });
+  if (model) {
+    const rawUrl = "baseUrl" in model ? model.baseUrl : provider.baseUrl;
+    checks.push({
+      name: "pi-baseUrl",
+      ok: typeof rawUrl === "string" && sameEndpoint(rawUrl, `${opts.url}/v1`),
+      detail: `${shown(rawUrl)}${"baseUrl" in model ? " (set on the model)" : ""} (need the string "${opts.url}/v1")`,
+    });
+    const rawApi = "api" in model ? model.api : provider.api;
+    checks.push({
+      name: "pi-api",
+      ok: rawApi === "openai-completions",
+      detail:
+        rawApi === undefined
+          ? `no "api" set on the model or the provider — pi rejects such a provider (need "openai-completions")`
+          : `${JSON.stringify(rawApi)} (need "openai-completions")`,
+    });
+  }
   // pi runs an apiKey or header value that starts with "!" as a shell command on every request.
   const headerValues = (v: unknown) => (isRecord(v) ? Object.values(v) : []);
   // modelOverrides entries can add headers to a model too; ids match without regard to case.
@@ -372,12 +412,6 @@ async function checkPiConfig(opts: ReturnType<typeof parseArgs>): Promise<Check[
           : `contextWindow ${JSON.stringify(window)} is not a positive number (set it, at most ${opts.minCtx})`,
     });
   }
-  const rawApi = pick("api");
-  checks.push({
-    name: "pi-api",
-    ok: rawApi === "openai-completions",
-    detail: rawApi === undefined ? `no "api" set — pi would use the Responses API` : `${JSON.stringify(rawApi)} (need "openai-completions")`,
-  });
   return checks;
 }
 
@@ -387,6 +421,11 @@ if (server === "loading") {
   if (opts.json) console.log(JSON.stringify({ ok: false, reachable: true, loading: true, url: opts.url, checks: [] }));
   else console.log(`LOADING  the llama.cpp server at ${opts.url} is still loading its model; wait and re-run`);
   process.exit(5);
+}
+if (server === "blocked") {
+  if (opts.json) console.log(JSON.stringify({ ok: false, reachable: false, blocked: true, url: opts.url, checks: [] }));
+  else console.log(`BLOCKED  this shell may not open loopback connections, so nothing is known about ${opts.url}; re-run where the network is allowed`);
+  process.exit(6);
 }
 if (server === null) {
   if (opts.json) console.log(JSON.stringify({ ok: false, reachable: false, url: opts.url, checks: [] }));

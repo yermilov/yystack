@@ -59,14 +59,14 @@ condition beside it:
 
 ```bash
 P=8080; U="http://127.0.0.1:$P"   # your P (§4 may move it); on a diagnosis, U = the origin the skill took from pi's baseUrl
-curl --noproxy '*' -sS -m 5 -w ' [%{http_code}]\n' "$U/health"   # {"status":"ok"} [200] = up
+curl --noproxy '*' -sS -v -m 5 -w ' [%{http_code}]\n' "$U/health"   # {"status":"ok"} [200] = up; -v names a failed connect
 curl --noproxy '*' -fsS -m 5 "$U/v1/models"                   # data[].id must include your alias (inkling-pi)
 curl --noproxy '*' -fsS -m 5 "$U/props"                       # model_path ends in your BASE; default_generation_settings.n_ctx >= the -c of this run (65536 for Inkling); is_sleeping
 ```
 
 The next read wakes a sleeping server (§2), so make it only when the three reads above matched
 (up, your alias, your `BASE`, the context): a server that failed one of them is not yours to
-wake. When `/props` said `is_sleeping` is true (or said nothing), follow the skill's §4 row for
+wake. On a diagnosis another alias alone does not count as a failure: the server ignores it. When `/props` said `is_sleeping` is true (or said nothing), follow the skill's §4 row for
 exit 4 first: on a setup run, confirm that free memory covers the model; on a diagnosis, ask
 the user. Otherwise run it:
 
@@ -77,16 +77,21 @@ curl --noproxy '*' -fsS -m 120 "$U/lora-adapters"
 
 `--noproxy '*'` keeps a proxy from the environment out of a loopback read. Its answer must be one entry whose `path` ends in
 `Inkling-2-Mini-pi-adapted-lora-F16.gguf` with `"scale":1.0`; `[]` means the server runs without
-the adapter, which is the required answer for another GGUF model served without one.
+a separate adapter, which is the required answer for another GGUF model served without one, and for
+`Inkling-2-Mini-pi-adapted-Q8_0.gguf`, which has the adapter merged into its weights.
 
-- **As the port probe:** "connection refused" on the first read means the port is free. A 503
+- **As the port probe:** read the `-v` lines of the first read, not curl's last one:
+  `Couldn't connect to server` closes both of the next two cases. `Connection refused` means the
+  port is free. `Operation not permitted` (or `Permission denied`) means this shell may not open
+  the connection, so nothing is known about the port: re-run with the network allowed. A 503
   whose body says `Loading model` is a llama.cpp server still loading. Any other answer that is
   not the 200 above is something else on the port: leave it alone.
 - **As the config check:** in pi's `models.json`, the provider must list the model id exactly
   once, with no second entry or provider name that differs only by case. Read the
   model entry first and the provider second: a `baseUrl` or `"api"` on the model overrides the
-  provider's. The effective `baseUrl` must be this server's `/v1` and the effective `"api"`
-  must be `"openai-completions"`. The model's `contextWindow` must be set (pi assumes 128000 without it) and at most the `-c`
+  provider's. The effective `baseUrl` must be this server's `/v1` (on a diagnosis, the same
+  origin without `/v1` works too and is never the cause) and the effective `"api"` must be
+  `"openai-completions"`. The model's `contextWindow` must be set (pi assumes 128000 without it) and at most the `-c`
   of this run, 65536 for Inkling (pi compacts by it, so a larger one overruns the server). No `apiKey` or header value of the provider or the model may
   start with `!`: pi runs such a value as a shell command on every request. The same holds for the
   `headers` of a `modelOverrides` entry for this model id, and for a `"key"` stored under the provider's name in `auth.json` in the same directory.
@@ -112,15 +117,14 @@ the same proportion and was not compared against the card's setting.
 pi replays the model's `reasoning_content` back to the server on later turns,
 which the server's chat template supports and enables by default.
 
-## 5. Things tried and not adopted
+## 5. Options that are off by default, and why
 
 - **Speculative decoding**, one run per cell, tokens/s on code / rewrite / prose:
   baseline 19.0 / 18.2 / 19.1; n-gram lookup 19.3 / 22.7 / 16.9; a small draft model 20.7 / 26.7 /
   14.2, and that one ran out of GPU memory with the default four slots. Faster on rewrites, slower
   on prose, so it is off. One run per cell does not establish the size of either effect.
-- **The Q8_0 base** (27.8 GB) on the 36 GB machine: not downloaded or run. By the fit rule
-  (file size plus about 4.5 GB) it would leave too little memory for the rest of the user's
-  work. Not measured on any machine.
+- **The Q8_0 base** (27.8 GB) on a 36 GB machine: by the fit rule (file size plus about 4.5 GB)
+  it leaves too little memory for the rest of the user's work. Its speed is unknown.
 - **A server started without `--lora`**: `/lora-adapters` returns `[]`
   while `/health` answers ok and the alias is listed. That silent success is what §5 of the skill
   guards against.
