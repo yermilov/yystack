@@ -442,6 +442,13 @@ You don't know a skill helps until you compare **with-skill vs. no-skill** on th
   completeness, brevity, intent, tool use, safety, recoverability). Worth building a harness once
   rather than hand-scoring every time.
 
+**Tuning a description or body until the set passes is hill climbing, and it overfits.** Hold some
+prompts out of what you read while editing and drop an edit that makes those worse; once you pick
+between edits by their score, they are no longer held out. Rerun the unchanged skill a few times
+first: a gain no larger than that spread is noise. Fix the cause of a
+miss and never paste the failing prompt's wording into the skill. A prompt that fails every run
+whatever you change is a suspect test or grader, so read it before editing again.
+
 A user-only skill (§1) has no trigger set: the model never routes to it. Run only the task prompts.
 
 Keep the prompt set in the skill (`references/trigger-tests.md`) so the next change can re-run it;

@@ -101,7 +101,7 @@ gives you — and while work remains keep exactly one in progress:
 16. Step 6b — native video: list variants, build and read a contact sheet — after item 19's transcript when there is speech (conditional)
 17. Step 6b — native video: `ffprobe` audio-stream check (conditional)
 18. Step 6b — native video: `volumedetect` level check — a missing stream and a silent one differ (conditional)
-19. Step 6b — native video speech: transcribe via watch-video, read before frames (conditional)
+19. Step 6b — native video speech: X's subtitle track, else transcribe via watch-video; read before frames (conditional)
 20. Step 6b — a claim about the video's captions, motion or music sync: the measurement in `references/native-video.md` (conditional)
 21. Step 7 — follow embedded links; the close lists, per link, the resolved URL, self-media dropped or not, the host recipe applied (or "none") and whether the destination was read
 22. Research brief only: linked material is a RETELLING — tag every figure with its primary source (conditional)
@@ -288,12 +288,13 @@ Say when a tall image was cropped. If a screenshot fails, say so for that image 
    **A long clip** (minutes, or speech you will transcribe) → download the lowest entry in `smaller`
    instead (when `smaller` is empty, `mp4` is the only variant): frames and audio need a few hundred
    pixels, not the top bitrate. **No `ffmpeg` on this host** → read the `poster` frame the script
-   prints, and report each check that needs it — frames, the audio stream and level, transcription —
-   as "not done: no ffmpeg on this host", never as "video unreadable" or "no audio".
+   prints, and report each check that needs it — frames, the audio stream and level, whisper
+   transcription (X's subtitle track in step 4 needs no ffmpeg) — as "not done: no ffmpeg on this host", never as "video unreadable" or "no audio".
 3. **Before saying anything about audio**: `ffprobe` for an audio stream, then `volumedetect` for its
    level. A missing stream and a silent stream are different findings.
-4. **Speech → transcribe it** with `watch-video`'s local-file mode (it asks before a first-run model
-   download) and read the transcript before the contact sheet from step 2.
+4. **Speech → get the transcript**: X's own subtitle track first, when the video has one
+   (`references/native-video.md`, *Speech*), else `watch-video`'s local-file mode (it asks before a
+   first-run model download). Read the transcript before the contact sheet from step 2.
 5. Name whose video it is in the report — the root's, the quoted post's, a reply's.
 6. **The post makes a claim about the video itself** → measure it rather than eyeballing frames
    (`references/native-video.md` has each protocol): burned-in captions → read the subtitle band

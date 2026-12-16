@@ -235,7 +235,26 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
   **Signal that is SPEECH → transcribe it; «present, not transcribed» is not an ending for a talk or
   tutorial.** Transcription itself belongs to the sibling skill **`watch-video`, local-file mode** —
   it owns the whisper setup and **asks for consent before the first-run model download (~1.6 GB)**;
-  do not run a transcriber inline from here. What is X-specific is getting it a file:
+  do not run a transcriber inline from here.
+
+  **Before any download or whisper, look for X's own subtitle track.** The video's HLS master
+  playlist can list one (`#EXT-X-MEDIA:TYPE=SUBTITLES`), and it is the whole transcript for three
+  small requests, with no model and no ffmpeg:
+
+  ```
+  # <n> = which of the post's videos, 0-based; out has to be a fresh path per video
+  out="$workdir/subs-<id>-<n>.vtt"; rm -f "$out"
+  m=$(curl -fsS "https://api.fxtwitter.com/i/status/<id>" | jq -r 'first(.tweet.media.videos[<n>].formats[]? | select(.container=="m3u8") | .url)')
+  s=$(curl -fsS "$m" | grep 'TYPE=SUBTITLES' | grep -o 'URI="[^"]*"' | head -1 | cut -d'"' -f2)
+  l=$([ -n "$s" ] && curl -fsS "https://video.twimg.com$s" | grep -v '^#')
+  [ -n "$l" ] && { printf '%s\n' "$l" | ( while read -r p; do
+      curl -fsS "https://video.twimg.com$p" || exit 1; done ) > "$out" || rm -f "$out"; }
+  awk '{sub(/\r$/, "")} /-->/{t=1;next} !NF{t=0} t{ok=1} END{exit !ok}' "$out" 2>/dev/null && echo "captions: $out" || echo "no usable captions: transcribe"
+  ```
+
+  For a quoted post or a reply, pass that post's id. A failed segment discards the file, so a partial
+  track is never read as the whole speech. Check that the last cue with text reaches the end of the clip, and
+  name the source as X's captions. `no usable captions` → transcribe. What is X-specific there is getting watch-video a file:
 
   ```
   # 1. variants: one JSON line per video (root AND quoted); `smaller` is lowest bitrate LAST
