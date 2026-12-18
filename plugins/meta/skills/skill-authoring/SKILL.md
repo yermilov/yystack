@@ -464,6 +464,14 @@ put the results in the commit message, never in the skill (§3). This skill's ow
   author standing beside it to say how far it generalises, and the agent takes the widest reading
   available. Keep only numbers the agent works with (a threshold, an expected size or speed) and
   attach what they hold for in the same sentence: the hardware, the version, the kind of input.
+- **A new model is a reason to prune, not only to re-verify.** Look for lines the old model needed and
+  the new one over-applies: all-caps emphasis, "think hard", fixed step lists for judgement work,
+  patches for a mistake that may not recur. Claude Code's `/doctor prompt-audit` can propose such
+  edits for your own `CLAUDE.md` and local skills; installed plugin skills are report-only, so read a
+  marketplace's sources by hand, as you would on a host without the command.
+- **A "never" or "always" in prose is still the model's choice.** Where breaking it once cannot be
+  undone, prefer to also back it with something the model does not decide (a permission deny rule, a
+  hook, or a CI check), when the repo you work in can carry one.
 - **When you review a skill, run the commands it prescribes — don't just read them.** Prose review cannot
   see this rot: the command still exists and still looks right while privilege requirements, renamed
   flags and moved output formats have quietly broken it. Execute each on a real machine, and where one
