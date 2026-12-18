@@ -15,7 +15,16 @@ to that.
 **Installed, but it dies at once** (on macOS `dyld: Library not loaded: …libggml….dylib`, exit 134):
 Homebrew upgraded `ggml` and left `whisper.cpp` built against the old one. `brew upgrade whisper.cpp`
 repairs it, with no model download; `brew upgrade --dry-run whisper.cpp` lists what else it would
-touch. It still changes the user's software, so ask first.
+touch. It still changes the user's software, so ask first. Until then, transcribe anyway: when an
+older `ggml` keg is still installed (`ls "$(brew --prefix)/Cellar/ggml"` lists two versions), point
+this one command at it, which changes nothing on disk:
+
+```sh
+DYLD_LIBRARY_PATH="$(brew --prefix)/Cellar/ggml/<older version>/lib" whisper-cli …
+```
+
+Check it on the bundled `jfk.wav` first
+(`$(brew --prefix whisper-cpp)/share/whisper-cpp/jfk.wav`, exit 0 and the JFK sentence).
 
 A sandboxed host that cannot install anything has no route: say the clip cannot be transcribed here and
 do the visual pass alone — never report as if you had heard it.
