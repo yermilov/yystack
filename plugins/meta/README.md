@@ -1,7 +1,7 @@
 # meta
 
 The **meta** plugin — the tooling for building a skills marketplace itself. Every marketplace
-bootstrapped with `clone-marketplace` carries a copy of it. It ships six skills and a session-start hook:
+bootstrapped with `clone-marketplace` carries a copy of it. It ships seven skills and a session-start hook:
 
 ## Skills
 
@@ -28,6 +28,14 @@ bootstrapped with `clone-marketplace` carries a copy of it. It ships six skills 
   trigger-test set for itself, `scripts/audit-frontmatter.ts` (every description against the loader's
   cap, every name against the spec's format) and `scripts/audit-markers.ts` (the opening paragraph, dates and other
   authoring history, the Step-0 marker, ignoring quotes inside code).
+- **agents-md-author** — write, review and prune a repository's `AGENTS.md` / `CLAUDE.md`: keep only
+  what an agent cannot learn from the code (Vision, exact commands, non-obvious layout, Principles
+  from repeated mistakes, each with its reason), push mechanical rules into checks and procedures into
+  skills, keep one canonical file that Claude Code and Codex both load, and one per package in a
+  monorepo. Ships a template and `scripts/audit-agents-md.ts` (Codex byte cap per root-to-package
+  chain, broken or backticked `@` imports, stale paths, missing package scripts, rules with no reason,
+  an unlinked `CLAUDE.md`/`AGENTS.md` pair). Trigger on writing or cleaning up one of those files,
+  after `/init`, or when an agent keeps repeating a mistake.
 - **marketplace-health** — diagnose an already-installed marketplace on **Claude Code or Codex**: is
   the latest published version of each plugin actually installed (vs a stale cached copy), and is
   auto-update active so it stays current? Ships `scripts/check-health.ts`, a read-only check that

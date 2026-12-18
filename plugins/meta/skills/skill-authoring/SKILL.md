@@ -4,8 +4,8 @@ description: >-
   Write, structure and review Agent Skills (SKILL.md files) so an agent reliably triggers and
   follows them. Not for a skill that never showed up after an install or push (marketplace-health),
   running a skill's evals or an eval harness (the host's eval tooling), plugin packaging or version
-  bumps (plugin-dev), or a CLAUDE.md / AGENTS.md, slash command or subagent definition (the host's
-  docs). Use when creating, editing, improving, reviewing, shortening or debugging a skill /
+  bumps (plugin-dev), a CLAUDE.md / AGENTS.md (agents-md-author), or a slash command or subagent
+  definition (the host's docs). Use when creating, editing, improving, reviewing, shortening or debugging a skill /
   SKILL.md, or asked about its description, triggering, auto-firing, length, steps or Codex
   portability: «як написати скіл», «створити/покращити скіл», «чому скіл не тригериться», "write a
   skill", "make a SKILL.md", "my skill never triggers", "my workflow skill skips steps", "will my
@@ -61,8 +61,8 @@ the God Skill (§6) is what you get when you don't.
 
 **When NOT to use this skill:** the description's boundary — packaging a plugin (`plugin-dev`), a
 skill that never appeared after an install or push (`marketplace-health`), an eval harness (your
-host's tooling; §7 says only *what* to test), a `CLAUDE.md` / `AGENTS.md`, a slash command or a
-subagent definition. This one is about writing the prose well.
+host's tooling; §7 says only *what* to test), a `CLAUDE.md` / `AGENTS.md` (`agents-md-author`), a
+slash command or a subagent definition. This one is about writing the prose well.
 
 ## 1. Activation — the description is the trigger, the flags decide who may pull it
 
