@@ -34,8 +34,9 @@ permission rules (that host's docs). This skill decides *what goes in the file*;
 ## What the file is
 
 It is text the host pastes into the context of every session in the repo, before the task. It
-does not make the agent smarter: an overview of the code adds cost (more tokens on every run) and
-does not raise the rate of finished tasks, because the agent reads the code anyway. What the file
+does not make the agent smarter: an overview of the code adds cost (more tokens on every run) and,
+in published comparisons of such files, does not raise the rate of finished tasks, because the
+agent reads the code anyway. What the file
 buys is an agent that wanders less and works *the way this project works*: its commands, its
 non-standard conventions, its process. So the test for every line is one question:
 
@@ -73,7 +74,7 @@ needed:
 - **Format: `<do X, not Y> — because <reason>`.** The reason is what lets the agent apply the rule
   to a case you did not foresee, and tells it how hard the rule is. A bare MUST/NEVER is brittle, and
   piling capitals on it does not make it hold better.
-- **Keep about 5–7.** Past that, the file is turning into a manual; move the narrower ones out
+- **Keep about seven at most.** Past that, the file is turning into a manual; move the narrower ones out
   (below). A Principle covers something relevant to *nearly every* task in the repo; a rule for one
   kind of task is a skill.
 - **Never state an architecture rule you do not check.** "Module A never imports B" describes the
@@ -86,7 +87,7 @@ A rule climbs this ladder as it proves itself; the file is the second rung, not 
 
 | Kind of knowledge | Home | Why |
 | --- | --- | --- |
-| Mechanical: formatting, import style, a forbidden call, a dependency boundary | linter / CI / pre-commit hook | A rule the agent has to remember is not a guard; a check that fails is. |
+| Mechanical: formatting, import style, a forbidden call, a dependency boundary | linter / CI / pre-commit hook | A rule the agent has to remember is not a guard; a check that fails is. Once the check exists, delete the Principle or keep one line pointing at the check. |
 | A procedure for one kind of task (release, migration, adding an endpoint) | a skill | Loads only when that task comes up, instead of every session. |
 | Documentation that changes as the code changes | a docs folder in the repo, plus one pointer line | Pasted facts go stale silently; a pointer is re-read fresh. |
 | Judgement the reviewer should apply | a review agent's prompt / checklist | Checked at the point of review, not hoped for at the point of writing. |
@@ -94,10 +95,9 @@ A rule climbs this ladder as it proves itself; the file is the second rung, not 
 
 - **Pointers, not copies.** Never paste a version number, URL list, schema or code excerpt that can
   be found with a search; say where it lives. Copied facts are the part of these files that rots.
-- **Never ask a model to do a linter's job.** When a Principle can be checked mechanically, add the
-  check and delete the Principle, or keep one line pointing at the check.
-- **Close the loop.** A line in the file such as "after each commit, reflect on what went wrong and
-  fix the skill, hook or check that should have caught it" keeps the ladder climbing without you.
+- **Offer the owner a closing-the-loop line; add it only if they want it.** A line such as "after
+  each commit, note what went wrong and fix the skill, hook or check that should have caught it"
+  keeps the ladder climbing, but it is a standing order to every agent in their repo.
 
 ## Length
 
@@ -107,27 +107,41 @@ A rule climbs this ladder as it proves itself; the file is the second rung, not 
 - Don't fight a drifting agent by growing the file. What degrades adherence most is a long
   *session*, not a long file; the fix is a fresh session or a check, not another paragraph.
 - Codex caps the combined size of every instruction file from the repo root down to the working
-  directory and silently drops the files past the cap (see `references/hosts.md`). A big root
+  directory: it cuts the file that crosses the cap and reads none after it (see `references/hosts.md`). A big root
   file therefore pushes the nearest package file out on that host.
 
 ## Generated drafts
 
 `/init` or "write an AGENTS.md for this repo" produces an overview of what the agent just read,
-which is exactly what fails the test. A generated file shipped as-is is slightly worse than no file.
+which is exactly what fails the test. A generated file shipped as-is costs tokens on every run and
+buys little or nothing.
 Use a draft only to harvest the **commands** and the non-obvious layout, then delete every line the
 agent can rediscover, and write Vision and Principles yourself.
 
 ## One file, every host, every package
 
-- **One canonical file, `AGENTS.md`.** Claude Code skips `AGENTS.md` whenever a `CLAUDE.md` exists
-  in the directory or above. So either keep no `CLAUDE.md`, make it a symlink to `AGENTS.md`, or make
-  it a short file whose first line is a bare `@AGENTS.md` import (an import inside backticks is not
-  loaded) followed only by Claude-specific lines. Two independent copies drift, and each host then
-  follows a different one.
+- **One canonical file, `AGENTS.md`, and a `CLAUDE.md` that imports it.** Claude Code skips
+  `AGENTS.md` whenever a Claude file exists in the directory or above, and some Claude Code sessions
+  read Claude files only (older versions, its `AGENTS.md` reader turned off). So by default write a
+  `CLAUDE.md` whose first line is a bare `@AGENTS.md` import (an import inside backticks is not
+  loaded), followed only by Claude-specific lines. A symlink `CLAUDE.md` → `AGENTS.md` also works
+  when nobody clones the repo on Windows, where Git can check it out as a one-line text file.
+  `AGENTS.md` alone is enough only when every Claude Code user is known to read it. Two independent
+  copies drift, and each host then follows a different one.
 - **Monorepo: one file per package that has its own conventions**, next to the code. Codex and the
-  agents.md convention give the nearest file precedence; Claude Code loads the files too but may
-  follow either side of a conflict. So write a package file that *adds* to the root, never one that
+  agents.md convention give the nearest file precedence. With a root `CLAUDE.md` (the default
+  bridge) and Claude Code's default settings, Claude Code reads a package `AGENTS.md` only through a
+  `CLAUDE.md` beside it (a bare `@AGENTS.md` import or a symlink), because a Claude file above stops
+  direct loading; it loads that file once the agent works in the package, and may follow either
+  side of a conflict with the root. So write a package file that *adds* to the root, never one that
   has to override it. Put repo-wide rules at the root once; never restate them in a package file.
+  When Claude Code sessions start inside a package, a root `CLAUDE.md` that only imports
+  `@AGENTS.md` is an external import there: it needs a one-time approval, asked only in an
+  interactive session, and stays off if declined. So either make the root `CLAUDE.md` the real file
+  with `AGENTS.md` a symlink to it (no Windows clones), or have each Claude user approve the import
+  once; an unattended run that cannot rely on an earlier approval needs the symlink. Check what
+  loaded from a package directory, in the environment the sessions really run in
+  (`references/hosts.md`).
 - **No contradictions between levels.** When two loaded files disagree, the model may pick either.
   When you edit one level, read every file above and below it.
 - The exact loading rules, precedence, override files and size caps differ per host and change with
@@ -138,8 +152,11 @@ agent can rediscover, and write Vision and Principles yourself.
 
 **Writing a new file:** read the README, the package manifests and the CI config first, so you know
 what is already discoverable → collect the real commands and run the safe ones (below) → ask the owner for Vision
-and for the mistakes agents already make → fill the template → run the audit (below) → read it once
-as a stranger: is every line something you would have got wrong without it?
+and for the mistakes agents already make (no owner to ask: a marked placeholder for Vision, and only
+Principles you can trace to a mistake made more than once, say in review comments or reverts; none →
+no Principles) → fill the template → add the `CLAUDE.md` bridge (above) beside the root file and
+each package file, unless every Claude Code user reads `AGENTS.md` directly → run the audit (below)
+→ read it once as a stranger: is every line something you would have got wrong without it?
 
 **Verifying commands:** run a command yourself only after reading what it actually does (the
 script body, not its name) and finding that its effects stay inside the working tree: typically
@@ -148,10 +165,11 @@ data, touches shared infrastructure or spends money is checked against its sourc
 in your report as unrun. Never run one of those to verify the file. If the owner wants it run,
 state the exact command, its target and its effect, and get a yes immediately before running it.
 
-**Reviewing an existing file:** run the audit → apply the deletion test line by line → for every
-Principle, check it has a reason and is still true → decide where each mechanical rule (a check),
-task procedure (a skill) and pasted fact (a pointer) should go → look for contradictions with
-nested files. When you were asked only to *review*, stop here and report the proposed changes as a
+**Reviewing an existing file:** run the audit → check its commands as above → apply the deletion
+test line by line → for every Principle, check it has a reason and is still true → decide where each
+mechanical rule (a check), task procedure (a skill) and pasted fact (a pointer) should go → look for
+contradictions with nested files → work the review checklist below, closing each item with what you
+looked at. When you were asked only to *review*, stop here and report the proposed changes as a
 list; edit only when the request asks you to change the file. When you do edit, re-run the audit
 and report what you removed and where it went, so the owner can object.
 
@@ -169,12 +187,14 @@ working tree and show the diff.
 2. Every line passes the deletion test; nothing restates the README, the layout or the code.
 3. Every safe command was run and works as written; consequential ones (deploy, publish, migrate)
    were checked against their source and are named as unrun.
-4. Every Principle comes from a real mistake, has a `because`, and there are about 7 or fewer.
+4. Every Principle comes from a repeated mistake, has a `because`, and there are about 7 or fewer.
 5. Every rule a machine could check is checked (lint, CI, hook) and not merely written down.
 6. Task procedures live in skills; changing docs live in a docs folder; the file points to both.
 7. No pasted versions, URLs or code a search would find; pointers instead.
 8. No contradiction with any nested or parent instructions file.
-9. One canonical file; `CLAUDE.md` is a symlink or imports it.
+9. One canonical file and no second copy: in every directory with an `AGENTS.md`, the two names are
+   bridged (a bare `@AGENTS.md` import, or a symlink in either direction where nobody clones on
+   Windows), unless every Claude Code user is known to read `AGENTS.md` directly.
 10. Root file under ~200 lines; every root-to-package chain well under the Codex byte cap; the
     audit passes.
 
@@ -182,20 +202,20 @@ working tree and show the diff.
 
 `scripts/audit-agents-md.ts` finds every `AGENTS.md` / `CLAUDE.md` under a repo and reports: a
 root-to-directory chain over the Codex byte cap (error), an instruction file that is a dangling or
-non-file symlink (error), an `@import` of a missing file or written inside backticks, length over a
-limit, backticked paths that do
-not exist, `npm`/`pnpm`/`yarn`/`bun` scripts missing from the nearest `package.json`, rules in
+non-file symlink (error), an `AGENTS.override.md` (it hides the `AGENTS.md` beside it on Codex), an
+`@import` of a missing file or written inside backticks, length over a limit, backticked paths that
+do not exist, `npm`/`pnpm`/`yarn`/`bun` scripts missing from the nearest `package.json`, rules in
 capitals with no reason on the line, and an `AGENTS.md` that Claude Code may never see: a Claude file
 beside it, or above it, with no symlink or bare import in its own directory bridging to it (an import
-from an ancestor is not inferred, so check for one before adding a bridge). Warnings are a shortlist to read, not a verdict. Exit 0 clean or warnings only, 1 errors,
-2 could not run.
+from an ancestor is not inferred, so check for one before adding a bridge). Warnings are a shortlist
+to read, not a verdict. Exit 0 clean or warnings only, 1 errors, 2 could not run.
 
 ```bash
 bun run "SKILLDIR/scripts/audit-agents-md.ts" "REPO_ROOT"
 ```
 
 Replace `SKILLDIR` with the directory you loaded this `SKILL.md` from and `REPO_ROOT` with the
-repository's absolute path. Without Bun, do the same checks by hand from the review checklist.
+repository's absolute path. Without Bun, make the checks listed above by hand, then work the review checklist.
 
 ## Bundled resources
 

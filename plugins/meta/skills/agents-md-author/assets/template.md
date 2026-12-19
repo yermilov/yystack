@@ -19,11 +19,8 @@
 
 ## Principles
 
-- <Do X, not Y> — because <reason>.
+- <Do X, not Y> — because <reason>. <Only a mistake agents have made here more than once; none yet → delete this section.>
 - <Do X, not Y> — because <reason>. Checked by `<lint rule / CI job>`.
-- Before writing new code, find how the repo already does the same thing and follow it — because
-  consistency here beats a locally better pattern.
-- Ask when a requirement is ambiguous instead of assuming — because <what an assumption cost before>.
 
 ## Boundaries
 
@@ -36,5 +33,6 @@
 - <Procedure> → skill `<skill-name>` (open when <situation>).
 - <Changing documentation> → `<docs/ path>`.
 - Logs: <where they are and the command to read them>.
-- After each commit: note what went wrong in the session and fix the skill, check or hook that
-  should have caught it.
+- <Only if the owner asked for it: "After each commit, note what went wrong in the session and fix
+  the skill, check or hook that should have caught it.">
+

@@ -397,7 +397,7 @@ for (const d of agentsDirs) {
   const local = claudeFilesIn(d)
   if (local.length > 0) {
     if (local.some((c) => bridges(c, agentsReal))) continue
-    add('warning', local[0], `${local.map(rel).join(' and ')} ${local.length > 1 ? 'exist' : 'exists'} beside AGENTS.md and none links to it or imports it bare: Claude Code reads only the Claude file here, other agents only AGENTS.md, so they will drift. Make CLAUDE.md a symlink to AGENTS.md, or start it with a bare @AGENTS.md line`)
+    add('warning', local[0], `${local.map(rel).join(' and ')} ${local.length > 1 ? 'exist' : 'exists'} beside AGENTS.md and none links to it or imports it bare: Claude Code reads only the Claude file here, other agents only AGENTS.md, so they will drift. Start CLAUDE.md with a bare @AGENTS.md line (or make it a symlink to AGENTS.md if nobody clones the repo on Windows)`)
     continue
   }
   let shadow: string | null = null
@@ -410,7 +410,7 @@ for (const d of agentsDirs) {
     if (up === root) break
   }
   if (shadow) {
-    add('warning', join(d, 'AGENTS.md'), `${rel(shadow)} above this directory stops Claude Code from loading AGENTS.md files directly, and no Claude file here bridges to this one. Unless an ancestor imports it, Claude never sees it: add a CLAUDE.md here that is a symlink to it or a bare @AGENTS.md import`)
+    add('warning', join(d, 'AGENTS.md'), `${rel(shadow)} above this directory stops Claude Code from loading AGENTS.md files directly, and no Claude file here bridges to this one. Unless an ancestor imports it, Claude never sees it: add a CLAUDE.md here that starts with a bare @AGENTS.md import (or is a symlink to it if nobody clones the repo on Windows)`)
   }
 }
 

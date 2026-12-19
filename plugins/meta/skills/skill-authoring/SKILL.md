@@ -379,7 +379,9 @@ because SKILL.md is Markdown.
     say whether a failure is permanent or worth a retry.
   - **A URL argument is parsed and its host matched exactly**, and the downstream tool gets a
     canonical URL built from the parsed parts, never the raw string.
-- **`assets/`** — reusable non-instruction files: templates, logos, themes, sample outputs.
+- **`assets/`** — reusable non-instruction files: templates, logos, themes, sample outputs. A
+  template the agent copies and fills keeps every line that needs no filling, so a filled-in example
+  line ships as written whatever the body says about such lines: put only placeholders in it.
 
 **Prefer a reference in CODE form over the same thing in prose** — an artifact the model can read in
 a language it knows beats a description of that artifact. An **HTML mockup beats a written

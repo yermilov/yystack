@@ -31,7 +31,7 @@
 | Bump the plugin version in both manifests. | packaging | `plugin-dev` |
 | Create a subagent definition for code review. | an agent definition | the host's docs |
 | Summarise what this repository does. | reading, not writing instructions | the model directly |
-| Add an ESLint rule forbidding relative imports. | a check, not the file | the model directly (the ladder may send you here first) |
+| Add an ESLint rule forbidding relative imports. | a check, not the file | the model directly; should not fire, even though the ladder sends rules to checks |
 | Write the CONTRIBUTING.md for new hires. | a document for humans | the model directly |
 
 ## Task prompts (with-skill vs baseline)

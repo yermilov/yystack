@@ -9,11 +9,26 @@
 
 Source: the "memory" page of the Claude Code docs (code.claude.com/docs, search "CLAUDE.md").
 
-- **Which file:** it reads `CLAUDE.md` (also `.claude/CLAUDE.md` and `CLAUDE.local.md`). It reads
-  `AGENTS.md` **only when no `CLAUDE.md` / `CLAUDE.local.md` exists in the working directory or
-  above**; with both present, `AGENTS.md` is ignored. Reading `AGENTS.md` directly needs a recent
-  Claude Code (the docs name the minimum version), and a setting can change the rule. So the safe
-  layouts are: `AGENTS.md` alone; `CLAUDE.md` as a symlink to it; or `CLAUDE.md` importing it.
+- **Which file:** it reads `CLAUDE.md` (also `.claude/CLAUDE.md` and `CLAUDE.local.md`). By
+  default it reads `AGENTS.md` **only when no Claude file exists in the working directory or
+  above**; with both present, `AGENTS.md` is ignored. A setting can change the rule.
+- **Sessions that never read `AGENTS.md`:** reading it directly needs a recent Claude Code (the docs
+  name the minimum version), and some sessions read Claude files only even then: the built-in
+  plugin that reads `AGENTS.md` disabled, in some cases the first session after an upgrade, and on
+  some older versions certain providers or settings. The docs list them under the `AGENTS.md`
+  section. A `CLAUDE.md` importing `AGENTS.md` works in all of them, which is why it is the default
+  layout, except in the monorepo case under External imports.
+- **External imports:** an import whose target resolves outside the working directory is
+  "external". The first interactive session asks to approve it, and a decline leaves it disabled for
+  good. So in a monorepo a session started in `packages/foo` treats the root `CLAUDE.md`'s
+  `@AGENTS.md` as external, and that `CLAUDE.md` still stops `AGENTS.md` loading directly, so the
+  root rules can vanish there (the remedy is the skill's monorepo rule). Check what loaded (the
+  host's memory view) from a package directory as well as from the root.
+- **A symlink between the two names, either way:** Claude reads through it, but its file-editing
+  tools refuse to write through a symlink and edit the target instead. On Windows, creating one needs
+  elevated rights or Developer Mode, and Git checks a committed symlink out as a plain text file
+  unless `core.symlinks` is on, leaving a one-line instructions file. Use the import if anyone clones
+  there.
 - **Imports:** a line `@AGENTS.md` (or `@docs/x.md`) pulls that file in. Paths resolve relative to
   the importing file; imports nest a few levels deep. An `@path` inside a code span or a fenced block
   is **not** imported, so write it bare. Imports do not save context; the imported text is loaded.
