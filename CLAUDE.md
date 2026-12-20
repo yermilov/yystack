@@ -3,38 +3,41 @@
 Guidance for agents (and humans) working in this marketplace repo. `AGENTS.md` is a
 symlink to this file, so Claude Code, Codex, and other agents all read the same guide.
 
-## Repository layout
+## Commands
 
-```
-.claude-plugin/marketplace.json     # Claude marketplace manifest
-.agents/plugins/marketplace.json    # Codex marketplace manifest
-plugins/<name>/
-  .claude-plugin/plugin.json         # Claude plugin manifest
-  .codex-plugin/plugin.json          # Codex plugin manifest
-  README.md
-  skills/<skill>/SKILL.md            # the skill (host-agnostic)
+Run from the repo root (Bun required — the `install-bun` skill sets it up):
+
+```bash
+# before every commit — all four only read, and exit non-zero on a defect
+bun run plugins/meta/skills/plugin-dev/scripts/check-manifests.ts . --base origin/main
+bun run plugins/meta/skills/skill-authoring/scripts/audit-frontmatter.ts .
+bun run plugins/meta/skills/skill-authoring/scripts/audit-markers.ts .
+bun run plugins/meta/skills/agents-md-author/scripts/audit-agents-md.ts .
 ```
 
-Adding a plugin or a skill has a **version-bump discipline** the marketplace auto-update depends on —
-the `plugin-dev` skill spells it out. In short: bump a plugin's `version` in **both** its manifests on
-any change, and bump the Claude marketplace's `metadata.version` whenever the plugin **list** changes
-or an entry in that manifest is edited.
+`check-manifests --base origin/main` is the version-bump check: `git fetch` first, and run it
+**before you push** — a stale `origin/main` misses a bump someone else already shipped, and once
+`origin/main` holds your commit it compares the change with itself and passes. What it checks
+(plugin versions in both manifests, the Claude marketplace's `metadata.version`) is spelled out in the
+`plugin-dev` skill.
 
 ## This repo is the canonical source of the `meta` plugin
 
 `clone-marketplace` fetches `plugins/meta/` **from here, from GitHub, at the latest version** — that is
 what other marketplaces bootstrap and update from. So an edit under `plugins/meta/**` is an edit to
-everyone's copy: bump the version in both manifests, and keep the content host-agnostic.
+everyone's copy: bump the version in both manifests, and keep the content host-agnostic. A push to
+`main` is a release: run the commands above first.
 
 ## Support both hosts (Claude Code + Codex)
 
-**Default every skill, plugin, and hook to work on BOTH Claude Code and Codex** — single-host is the
-exception you must justify, not the default. Write skill bodies host-agnostic (name capabilities, not
-one host's tools), ship both manifests (`.claude-plugin` + `.codex-plugin`), and prefer one artifact
-both hosts accept (e.g. a SessionStart hook whose script emits the cross-host
+**Default every skill, plugin, and hook to work on BOTH Claude Code and Codex** — because users
+install this marketplace on either host, and a single-host skill silently breaks for the other half.
+Single-host is the exception you must justify. Write skill bodies host-agnostic (name capabilities,
+not one host's tools), ship both manifests (`.claude-plugin` + `.codex-plugin`), and prefer one
+artifact both hosts accept (e.g. a SessionStart hook whose script emits the cross-host
 `{"hookSpecificOutput":{…}}` JSON — Codex requires it and Claude Code accepts it). Only when a step is
 genuinely impossible on a host, gate just that step and keep the rest portable. Full guidance lives in
-the `skill-authoring` skill (§9) and `plugin-dev`.
+the `skill-authoring` skill (§9 Portability) and `plugin-dev`.
 
 ## Keep skills generic — no personal data
 
@@ -50,23 +53,14 @@ in a shipped skill.
 ## Scripts: Bun + TypeScript
 
 Write **every executable this repo ships** — hook scripts, skill `scripts/`, and repo tooling — in
-**Bun + TypeScript** (`.ts` run with `bun`), not shell. One runtime + a typed language keeps the
-scripts consistent, testable, and safe to refactor.
+**Bun + TypeScript** (`.ts` run with `bun`), not shell, because one runtime and a typed language keep
+the scripts consistent, testable, and safe to refactor. Take config via flags/args and read secrets from
+the environment, never hard-code them: the repo is public.
 
-- **Skill / tooling scripts:** a `.ts` invoked with `bun run <path>` (or a `#!/usr/bin/env bun`
-  shebang + `chmod +x`). Take config via flags/args; read secrets from the environment, never
-  hard-code them (the repo is public).
-- **Hook scripts** are a **thin POSIX-shell wrapper** that detects Bun and, when present, `exec`s the
-  real Bun + TypeScript check (`<name>.ts`); the wrapper itself stays minimal (a couple of `command
-  -v bun` lines), all logic lives in the `.ts`. The wrapper must handle the **Bun-missing** case
-  without ever erroring or breaking the session — it either stays a **clean no-op** (no output,
-  exit 0) or emits **one** non-error cross-host `{"hookSpecificOutput":{…}}` line pointing the user at
-  the `install-bun` skill (a self-resolving nudge that disappears once Bun is installed). It must
-  **never** exit non-zero or block the session. Note the tradeoff: the Bun-backed half only runs where
-  Bun is installed — that's the price of the typed toolchain, accepted deliberately here (the shell
-  wrapper is the one exception to the Bun-only rule, precisely so it can run before Bun exists).
-
-(Any shell scripts that predate this rule should be converted to Bun + TypeScript when next touched.)
+The one exception is a **hook's entry script**: a thin POSIX-shell wrapper that `exec`s the real
+`<name>.ts` when `command -v bun` finds Bun, so it can run before Bun exists. When Bun is missing it
+must never error, exit non-zero or block the session — it either stays a clean no-op or emits **one**
+non-error cross-host `{"hookSpecificOutput":{…}}` line pointing at the `install-bun` skill.
 
 ## Review every commit against the meta plugin
 
@@ -76,10 +70,9 @@ Before **each commit** to this repo, review the full change set against the inst
 - **plugin-dev** — repo layout, dual-manifest packaging, version-bump discipline, README maintenance
   (root Plugins table + per-plugin READMEs), and its **pre-ship checklist**; run the checklist over
   the diff before committing.
-- **skill-authoring** — any added or edited `SKILL.md` must follow it (triggering description, lean
-  body, progressive disclosure into the skill's **own** bundled `references/` `scripts/` `assets/`,
-  never into a file outside the marketplace). Referring to a *sibling skill by name* is the
-  encouraged way to compose them — that is not an external reference.
+- **skill-authoring** — any added or edited `SKILL.md` must follow it. A skill's deeper material
+  lives in its **own** `references/` `scripts/` `assets/`, never in a file outside the marketplace;
+  naming a *sibling skill* is the encouraged way to compose them, not an external reference.
 - **marketplace-health** — after publishing, use it to verify the installed marketplace actually
   picked the change up.
 

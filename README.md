@@ -91,8 +91,8 @@ npx skills add yermilov/yystack --skill plugin-dev -a codex --global
 
 Omit `--skill` to install every skill in the repo; run `npx skills --help` for all agents and options.
 
-> Working in this repo? See [`CLAUDE.md`](CLAUDE.md) (symlinked as `AGENTS.md`) for the repository
-> layout and the version-bump discipline the marketplace auto-update depends on.
+> Working in this repo? See [`CLAUDE.md`](CLAUDE.md) (symlinked as `AGENTS.md`) for the checks to
+> run before committing and the repo's rules (version bumps, both hosts, no personal data).
 
 ## License
 
