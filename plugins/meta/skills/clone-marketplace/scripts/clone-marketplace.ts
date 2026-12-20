@@ -224,6 +224,13 @@ Everything else in ${toName} is yours.
       `# ${upstreamName} —`,
       `# ${toName} —`,
     );
+    // The first paragraph under the H1 is the SOURCE's Vision (what it is and is not, per the
+    // agents-md-author template); it describes the source, not the clone, so the clone gets a marked
+    // placeholder for its owner to fill in. Only that one paragraph: anything after it is kept.
+    md = md.replace(
+      /^(# .*\n)\n*(?!#)[^\n]+(?:\n(?!#)[^\n]+)*\n/,
+      `$1\n<1–3 sentences: what ${toName} is, who it is for, and what it is NOT. Written by its owner.>\n`,
+    );
     const start = md.search(/^## This repo is the canonical source of the `meta` plugin.*$/m);
     if (start >= 0) {
       const rest = md.slice(start + 3);

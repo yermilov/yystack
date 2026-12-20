@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 #
 # SessionStart hook entry point (Claude Code AND Codex) — a THIN bootstrap only.
 #

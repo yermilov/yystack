@@ -107,8 +107,8 @@ It produces, at `./my-skills`, a ready-to-push marketplace:
 - both `marketplace.json` manifests, naming your marketplace and listing `meta`;
 - `plugins/meta/` copied from upstream latest, with its SessionStart health hook retargeted to your
   marketplace's name so it watches yours;
-- `CLAUDE.md` — upstream's repo guide, retitled, with its "this repo is the canonical source of meta"
-  section replaced by one saying meta is **vendored** here and edits to it are lost on `--update` —
+- `CLAUDE.md` — upstream's repo guide, retitled, its Vision paragraph swapped for a marked placeholder
+  for you to fill in, and its "this repo is the canonical source of meta" section replaced by one saying meta is **vendored** here and edits to it are lost on `--update` —
   plus an `AGENTS.md` symlink to it (a copy, with a warning, where symlinks are not allowed);
 - a starter `README.md` and an MIT `LICENSE` in the owner's name;
 - `git init` + an initial stage.

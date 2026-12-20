@@ -1,7 +1,9 @@
 # yystack — repository guide
 
-Guidance for agents (and humans) working in this marketplace repo. `AGENTS.md` is a
-symlink to this file, so Claude Code, Codex, and other agents all read the same guide.
+yystack is a public marketplace of generic, host-agnostic agent skills (Claude Code + Codex) and the
+canonical home of the `meta` plugin other marketplaces bootstrap from. It is not a place for skills
+tied to one person's private services, accounts or machines, nor for anything that needs a build step
+or a server.
 
 ## Commands
 
@@ -28,34 +30,35 @@ what other marketplaces bootstrap and update from. So an edit under `plugins/met
 everyone's copy: bump the version in both manifests, and keep the content host-agnostic. A push to
 `main` is a release: run the commands above first.
 
+`clone-marketplace` also copies this guide into every clone. It rewrites only the title, the Vision
+(the first paragraph under the title) and this section, found by its exact heading (do not rename it).
+Everything else ships to the clone as written, so keep it about any marketplace, not this one.
+
 ## Support both hosts (Claude Code + Codex)
 
 **Default every skill, plugin, and hook to work on BOTH Claude Code and Codex** — because users
 install this marketplace on either host, and a single-host skill silently breaks for the other half.
 Single-host is the exception you must justify. Write skill bodies host-agnostic (name capabilities,
 not one host's tools), ship both manifests (`.claude-plugin` + `.codex-plugin`), and prefer one
-artifact both hosts accept (e.g. a SessionStart hook whose script emits the cross-host
-`{"hookSpecificOutput":{…}}` JSON — Codex requires it and Claude Code accepts it). Only when a step is
-genuinely impossible on a host, gate just that step and keep the rest portable. Full guidance lives in
-the `skill-authoring` skill (§9 Portability) and `plugin-dev`.
+artifact both hosts accept. Only when a step is genuinely impossible on a host, gate just that step
+and keep the rest portable. Full guidance lives in the `skill-authoring` skill (§9 Portability) and
+`plugin-dev`.
 
 ## Keep skills generic — no personal data
 
-This is a **public** marketplace: every skill must be generic and reusable by anyone. **Never bake in
-the author's personal or private specifics** — real ISP / vendor / hardware model names tied to one
-person's setup, home or network layout, account or address details, measurements taken at one
-location, names, or any identifying data. Teach the *method* with generic, illustrative examples
-instead ("a gigabit plan behind a Wi-Fi 5 router", not a named product someone owns). If a skill grew
-out of a concrete personal case, **strip it down to the reusable pattern before publishing** — keep
-the lesson, drop the identifying particulars. Personal context belongs in your own private notes, not
-in a shipped skill.
+Every skill here is installed by people the author never meets, so it must be generic and reusable
+by anyone. **Never bake in the author's personal or private specifics** — real ISP / vendor / hardware
+model names tied to one person's setup, home or network layout, account or address details,
+measurements taken at one location, names, or any identifying data. Teach the *method* with generic,
+illustrative examples instead ("a gigabit plan behind a Wi-Fi 5 router", not a named product someone
+owns); a skill that grew out of a personal case ships only its reusable pattern.
 
 ## Scripts: Bun + TypeScript
 
 Write **every executable this repo ships** — hook scripts, skill `scripts/`, and repo tooling — in
 **Bun + TypeScript** (`.ts` run with `bun`), not shell, because one runtime and a typed language keep
 the scripts consistent, testable, and safe to refactor. Take config via flags/args and read secrets from
-the environment, never hard-code them: the repo is public.
+the environment, never hard-code them: every script ships to whoever installs the plugin.
 
 The one exception is a **hook's entry script**: a thin POSIX-shell wrapper that `exec`s the real
 `<name>.ts` when `command -v bun` finds Bun, so it can run before Bun exists. When Bun is missing it
@@ -67,9 +70,7 @@ non-error cross-host `{"hookSpecificOutput":{…}}` line pointing at the `instal
 Before **each commit** to this repo, review the full change set against the instructions in the
 `meta` plugin (`plugins/meta/skills/`):
 
-- **plugin-dev** — repo layout, dual-manifest packaging, version-bump discipline, README maintenance
-  (root Plugins table + per-plugin READMEs), and its **pre-ship checklist**; run the checklist over
-  the diff before committing.
+- **plugin-dev** — run its **pre-ship checklist** over the diff before committing.
 - **skill-authoring** — any added or edited `SKILL.md` must follow it. A skill's deeper material
   lives in its **own** `references/` `scripts/` `assets/`, never in a file outside the marketplace;
   naming a *sibling skill* is the encouraged way to compose them, not an external reference.
