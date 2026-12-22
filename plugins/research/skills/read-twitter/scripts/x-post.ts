@@ -24,6 +24,11 @@ Exit: 0 read · 1 not found / protected / withheld · 2 usage error or unreadabl
 
 type Out = Record<string, unknown>;
 
+// Printed on every failure and under "Not collected": agents reach for this script first and, on a
+// 403, have reported replies «not collected» without ever looking for the browser that was connected.
+const BROWSER_FIRST =
+  "this script is read-twitter's NO-BROWSER fallback. Before you report anything as not collected, load the host's browser tools (on a host with deferred tools they appear only after a tool search) and list the connected browsers: one signed in to X reads the post, the self-thread and the replies (SKILL.md Capability note, Step 5)";
+
 // X itself and the mirror hosts that keep X's path (SKILL.md Step 1). Any other host is refused, so a
 // URL like example.com/status/20 is never read as X post 20. A self-hosted Nitter instance cannot be
 // told apart from any other site by its name, so pass its status id instead of its URL.
@@ -73,23 +78,23 @@ async function main() {
 
   let synd;
   try { synd = await getJson(`https://cdn.syndication.twimg.com/tweet-result?id=${id}&lang=en&token=a`); }
-  catch (e: any) { console.error(`x-post: syndication endpoint unreachable (${e?.message ?? e})`); process.exit(2); }
+  catch (e: any) { console.error(`x-post: syndication endpoint unreachable (${e?.message ?? e})\nx-post: ${BROWSER_FIRST}`); process.exit(2); }
   const t = synd.body;
-  if (synd.status === 404) { console.error("x-post: post not found (404)"); process.exit(1); }
+  if (synd.status === 404) { console.error(`x-post: post not found (404)\nx-post: ${BROWSER_FIRST}`); process.exit(1); }
   if (synd.status >= 400) {
-    console.error(`x-post: the syndication endpoint answered HTTP ${synd.status} — a claim about the endpoint (rate limit or outage), not the post; retry later`);
+    console.error(`x-post: the syndication endpoint answered HTTP ${synd.status} — a claim about the endpoint (rate limit or outage), not the post; retry later\nx-post: ${BROWSER_FIRST}`);
     process.exit(2);
   }
   if (!t || typeof t !== "object" || Object.keys(t).length === 0) {
-    console.error(`x-post: the syndication endpoint returned an empty body (HTTP ${synd.status}) — a claim about the endpoint, not proof the post is empty`);
+    console.error(`x-post: the syndication endpoint returned an empty body (HTTP ${synd.status}) — a claim about the endpoint, not proof the post is empty\nx-post: ${BROWSER_FIRST}`);
     process.exit(2);
   }
   if (t.__typename === "TweetTombstone") {
-    console.error(`x-post: tombstone — the post is protected, withheld or deleted${t.tombstone?.text?.text ? `: ${t.tombstone.text.text}` : ""}`);
+    console.error(`x-post: tombstone — the post is protected, withheld or deleted${t.tombstone?.text?.text ? `: ${t.tombstone.text.text}` : ""}\nx-post: ${BROWSER_FIRST}`);
     process.exit(1);
   }
   if (t.id_str !== id) {
-    console.error(`x-post: asked for ${id} but the endpoint returned ${t.id_str ?? "no id"} — refusing to report another post`);
+    console.error(`x-post: asked for ${id} but the endpoint returned ${t.id_str ?? "no id"} — refusing to report another post\nx-post: ${BROWSER_FIRST}`);
     process.exit(2);
   }
 
@@ -146,7 +151,7 @@ async function main() {
     id, url: `https://x.com/${handle}/status/${id}`, handle, name: t.user?.name, created: t.created_at,
     text: body, bodySource, longPost: hasNote, links, photos, nativeVideos: videos,
     replies: t.conversation_count, likes: t.favorite_count, quoted, notes,
-    notCollected: "self-thread and replies (need a signed-in browser)",
+    notCollected: `self-thread and replies — ${BROWSER_FIRST}`,
   });
 
   if (json) { console.log(JSON.stringify(out, null, 2)); process.exit(0); }
@@ -163,7 +168,7 @@ async function main() {
   if (links.length) { lines.push("## Embedded links"); for (const l of links) lines.push(`- ${l}`); lines.push(""); }
   if (photos.length) { lines.push("## Images (read each — SKILL.md Step 6)"); photos.forEach((p: string, i: number) => lines.push(`- Image ${i + 1}: ${p}`)); lines.push(""); }
   if (videos) lines.push(`## Video`, `- ${videos} native video(s): run x-video-variants.ts ${id}`, "");
-  lines.push("## Not collected", "- the self-thread and replies need a signed-in browser (SKILL.md Step 5)");
+  lines.push("## Not collected", `- the self-thread and replies — ${BROWSER_FIRST}`);
   for (const n of notes) lines.push(`- ${n}`);
   console.log(lines.join("\n"));
   process.exit(0);
