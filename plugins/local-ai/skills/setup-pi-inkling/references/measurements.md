@@ -58,20 +58,29 @@ server check (§5) and the config check (§6). Run the first three, and the four
 condition beside it:
 
 ```bash
-P=8080; U="http://127.0.0.1:$P"   # your P (§4 may move it); on a diagnosis, U = the origin the skill took from pi's baseUrl
-curl --noproxy '*' -sS -v -m 5 -w ' [%{http_code}]\n' "$U/health"   # {"status":"ok"} [200] = up; -v names a failed connect
-curl --noproxy '*' -fsS -m 5 "$U/v1/models"                   # data[].id must include your alias (inkling-pi)
-curl --noproxy '*' -fsS -m 5 "$U/props"                       # model_path ends in your BASE; default_generation_settings.n_ctx >= the -c of this run (65536 for Inkling); is_sleeping
+P=8080; U="http://127.0.0.1:$P"
+curl --noproxy '*' -sS -v -m 5 -w ' [%{http_code}]\n' "$U/health"
+curl --noproxy '*' -fsS -m 5 "$U/v1/models"
+curl --noproxy '*' -fsS -m 5 "$U/props"
 ```
+
+Write in your `P` (§4 may have moved it). On a diagnosis, `U` is the origin
+`references/existing-server.md` tells you to use. What each read must say:
+
+- `/health`: `{"status":"ok"} [200]` means the server is up. The `-v` lines name a failed connect.
+- `/v1/models`: `data[].id` includes your alias (`inkling-pi`).
+- `/props`: `model_path` ends in your `BASE`, and `default_generation_settings.n_ctx` is at least
+  the `-c` of this run (65536 for Inkling). `is_sleeping` decides the next read. `"role":"router"`
+  means a server started without a model, which the skill does not cover.
 
 The next read wakes a sleeping server (§2), so make it only when the three reads above matched
 (up, your alias, your `BASE`, the context): a server that failed one of them is not yours to
 wake. On a diagnosis another alias alone does not count as a failure: the server ignores it. When `/props` said `is_sleeping` is true (or said nothing), follow the skill's §4 row for
 exit 4 first: on a setup run, confirm that free memory covers the model; on a diagnosis, ask
-the user. Otherwise run it:
+the user. Otherwise run it, with the same `U`:
 
 ```bash
-P=8080; U="http://127.0.0.1:$P"   # the same U as in the block above
+P=8080; U="http://127.0.0.1:$P"
 curl --noproxy '*' -fsS -m 120 "$U/lora-adapters"
 ```
 
@@ -81,7 +90,7 @@ a separate adapter, which is the required answer for another GGUF model served w
 `Inkling-2-Mini-pi-adapted-Q8_0.gguf`, which has the adapter merged into its weights.
 
 - **As the port probe:** read the `-v` lines of the first read, not curl's last one:
-  `Couldn't connect to server` closes both of the next two cases. `Connection refused` means the
+  `Couldn't connect to server` closes both of the next two cases, so the reason is a line above it. `Connection refused` means the
   port is free. `Operation not permitted` (or `Permission denied`) means this shell may not open
   the connection, so nothing is known about the port: re-run with the network allowed. A 503
   whose body says `Loading model` is a llama.cpp server still loading. Any other answer that is

@@ -15,11 +15,11 @@ API. The macOS commands below are for llama.cpp 1.1.0 (build 12774) and pi 1.7.0
 silicon. Linux and other GPUs take the same `llama-server` and `pi` commands, but nothing here
 was exercised there: say so when you report on another platform.
 
-**Done means:** the bundled check prints `OK` for the server and for pi's config (without bun:
-the by-hand reads of `references/measurements.md` §3 all match), one pi task
-changed a file on disk while the server log gained a request (or, where §7 allows it, that part
-is reported as not confirmed; a fit or diagnosis run is done at its own report), the user knows the commands to
-start and to stop, and nothing you started is left running unless they asked for it.
+**The evidence that closes a setup:** the bundled check prints `OK` for the server and for pi's
+config (without bun: the by-hand reads of `references/measurements.md` §3 all match), the server
+log gained a request while the pi task ran (or, where §7 allows it, that part is reported as not
+confirmed), and the user has the commands to start and to stop. A fit or diagnosis run is done at
+its own report.
 
 ## Step 0 — register the run
 
@@ -32,7 +32,7 @@ gives you — and while work remains keep exactly one in progress:
 4. Download the base GGUF (§3)
 5. Verify the adapter AND the base file: size and SHA-256 of each (§3)
 6. Probe the port: whose server is it? (§4)
-7. Start `llama-server` with the adapter (§4)
+7. Read free memory again, then start `llama-server` with the adapter (§4)
 8. Verify the server with the bundled check (§5)
 9. Merge pi's provider entry (§6)
 10. Verify pi's config against the server (§6)
@@ -69,52 +69,36 @@ conclude nothing about the port from it.
   starts at the table in *When it goes wrong* and uses §5's check, plus §6's read-only config
   check when the question is whether pi uses this server. Report the cause. Download nothing,
   start nothing and stop nothing unless the user then asks for the fix; complete the setup items
-  as *skipped: diagnosis only*. First read the user's own values, never the defaults below:
-  - `PROV`: the provider in pi's config (§6's file) holding the model they run. No such entry,
-    because they connected with pi's own `/login llama.cpp` or `LLAMA_BASE_URL`? That is
-    llama.cpp's router mode, which this skill does not cover: say so and stop.
-  - The alias: that model's `id`, passed to every check as `--alias`. Two FAILs do not stop pi
-    and are never the cause, so name them as mismatches and judge by the other lines: `alias` when
-    the line lists other names (a `llama-server` started with one model ignores the requested
-    name; with `no model list` the read itself failed, so re-run it), and `pi-baseUrl` when the
-    URL it prints is this server's own origin without `/v1` (it answers there too). A
-    `pi-baseUrl` with another host or port is a real cause.
-  - `P`: from that model's effective `baseUrl` (the model entry's own, else its provider's), else
-    from the `llama-<port>.pid` names under `$M/run`, else ask. When the host there is
-    `localhost` or `[::1]`, pass that origin to the check's `--url` in place of `127.0.0.1`. When
-    it is not on this machine, say so and stop.
-  - `BASE`: the file the check's `model` line reports. A `model` FAIL alone means `BASE` was
-    wrong: set it and re-run before reading any other line.
-  - The context: the check requires 65536 unless told otherwise. When its `context` line reports
-    another number, 32768 or more, re-run with `--min-ctx <that number>`: the user may have
-    chosen it, and what matters then is that `contextWindow` fits it. Less than 32768 is a cause
-    to report (§4's `-c` bullet says why).
-  - The adapter: a user who renamed the adapter file needs `--adapter <its name>`, and one who
-    runs the plain base model on purpose needs `--no-lora`. When the `model` line names
-    `Inkling-2-Mini-pi-adapted-Q8_0.gguf` (the first option on the adapter's card), the adapter is
-    merged into the weights: report it as applied, and never add `--lora` to that server.
-
-  A check that ends `UNREACHABLE` (exit 3) is itself the cause: no server is running there. If
-  something answers but is not llama.cpp, say that this skill does not cover that engine, and stop.
+  as *skipped: diagnosis only*.
+  - Read `references/existing-server.md` before the first check. It says where the user's own port,
+    alias, file, context and adapter name are, because the defaults below are not theirs, and
+    which FAIL lines are never the cause.
+  - The model they run has no entry in pi's `models.json`? A pi extension may have registered it
+    (the adapter's card tells people to install one). Run §5's check on the server all the same,
+    skip only §6's config check, and report pi's side as not checked unless §7's request count
+    shows it.
+  - The check prints a `mode` line that says router? The server was started without a model and
+    loads models on demand. This skill does not cover that mode: say so and stop.
+  - A check that ends `UNREACHABLE` (exit 3) is itself the cause: no server is running there. If
+    something answers but is not llama.cpp, say that this skill does not cover that engine, and
+    stop.
 - **Another GGUF model than Inkling-2-Mini**: read `references/another-model.md` before item 1.
   Inkling's memory margin, URLs and hashes do not apply to it, its server starts without
   `--lora`, and every check takes `--no-lora --alias <yours>`. A fit question gets the file size
   as the floor and the margin named as unknown, never a "yes" from §1's table.
-- **A server you did not start already answers** (§4's probe exits 0 or 4 on the first try):
-  whatever started it owns it. Use it and verify with §5–§7; never restart or stop it.
-  - When the user says a server is already running, or one may be, run that probe before item 1,
-    and settle a 5 (still loading) there too, with the table's three probes, before anything is
-    downloaded.
-  - When the check's `model` line names the other file of §1's table, or
-    `Inkling-2-Mini-pi-adapted-Q8_0.gguf` (the adapter is merged into that one), set `BASE` to
-    the name it prints and probe again before you read the result as 1. Keep that `BASE` only
-    for a final 0.
-  - A final 0 (at once, or after `--wake` turned a 4 into 0) completes items 1, 3–5 and 7 as
-    *skipped: the server already runs*. Item 6 is this probe, and item 2 still applies to `pi`
-    and `bun`. With no log of yours, §7 confirms the request from the owner's log if the user
-    names it, or reports that part as not confirmed.
-  - Any other result leaves every item open: you will start your own server, with `BASE` set
-    back to the file §1 picks, and the other one's memory counts in §1.
+- **A server you did not start is already running**: the user says so or suspects it, or §4's
+  first probe exits 0, 1, 4 or 5 on a llama.cpp server. Whatever started it owns it: use it and
+  verify it with §5–§7, never restart or stop it. Settle this before item 1, so that nothing is
+  downloaded for a server that already works.
+  - Read `references/existing-server.md` first and carry the values it finds into every block.
+    Exit 3 on 8080 says nothing about a server on another port or on `[::1]`, and another model
+    id or a context of 32768 or more does not rule a server out.
+  - A check that ends 0 with those values completes items 1, 3–5 and 7 as *skipped: the server
+    already runs*. Item 6 is this check, and item 2 still applies to `pi` and `bun`. With no log
+    of yours, §7 confirms the request from the owner's log if the user names it, or reports that
+    part as not confirmed.
+  - Any other final result leaves every item open. Say what does not match, then set up your own
+    server on a free port with the values below. The other server's memory counts in §1.
 - **A setup** runs every item.
 
 **Four values head every command block below. Choose them once and use the same ones in every
@@ -150,7 +134,7 @@ depends on the architecture, so do not apply it to another model.
 
 | `BASE` | Size | Free memory needed | Machine | Why pick it |
 | --- | --- | --- | --- | --- |
-| `Inkling-2-Mini-IQ4_NL.gguf` | 17.6 GB | about 22 GB | 32 GB RAM or more (run on 36 GB; 32 GB not run) | the only one that fits a 32–36 GB machine |
+| `Inkling-2-Mini-IQ4_NL.gguf` | 17.6 GB | about 22 GB | 32 GB RAM or more (run on 36 GB; 32 GB not run) | the smallest file in the base repository, and it fits a 32–36 GB machine |
 | `Inkling-2-Mini-Q8_0.gguf` | 27.8 GB | about 32 GB | 48 GB RAM or more | closer to the weights the adapter was trained on (its card's default) |
 
 The free-memory column is the rule; the machine column is where that much is usually free.
@@ -189,14 +173,14 @@ the user the size before the base download starts.
 ```bash
 M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local; mkdir -p "$M"
 if [ -f "$M/download.pid" ] && read d started < "$M/download.pid" && [ -n "$started" ] && \
-   [ "$(ps -o lstart= -p "$d" 2>/dev/null | xargs)" = "$started" ]; then
+   [ "$(LC_ALL=C TZ=UTC ps -o lstart= -p "$d" 2>/dev/null | xargs)" = "$started" ]; then
   echo "ALREADY DOWNLOADING pid=$d: start nothing, poll it below"
 elif curl -fL -C - --retry 3 -o "$M/Inkling-2-Mini-pi-adapted-lora-F16.gguf" \
     "https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted-GGUF/resolve/610e917bb610be98cbfd0873ad1f28c56775cea5/Inkling-2-Mini-pi-adapted-lora-F16.gguf"; then
   nohup curl -fL -C - --retry 3 -o "$M/$BASE" \
     "https://huggingface.co/ggml-org/Inkling-2-Mini-GGUF/resolve/0bdc580634ceac4c4d921f452777bf44228de9af/$BASE" \
     > "$M/download.log" 2>&1 < /dev/null &
-  d=$!; disown; started="$(ps -o lstart= -p "$d" | xargs)"; : > "$M/download.pid"
+  d=$!; disown; started="$(LC_ALL=C TZ=UTC ps -o lstart= -p "$d" | xargs)"; : > "$M/download.pid"
   [ -n "$started" ] && echo "$d $started" > "$M/download.pid" && echo "BASE DOWNLOAD pid=$d started=$started" \
     || echo "BASE DOWNLOAD ENDED AT ONCE: read $M/download.log, then verify below"
 else
@@ -215,7 +199,7 @@ and stop polling when this no longer prints `running`:
 ```bash
 M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local
 [ -f "$M/download.pid" ] && read d started < "$M/download.pid" && [ -n "$started" ] && \
-  [ "$(ps -o lstart= -p "$d" 2>/dev/null | xargs)" = "$started" ] && echo running; wc -c "$M/$BASE" 2>/dev/null
+  [ "$(LC_ALL=C TZ=UTC ps -o lstart= -p "$d" 2>/dev/null | xargs)" = "$started" ] && echo running; wc -c "$M/$BASE" 2>/dev/null
 ```
 
 Then verify (the hash of the base file takes about a minute):
@@ -223,8 +207,10 @@ Then verify (the hash of the base file takes about a minute):
 ```bash
 M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local
 wc -c "$M/$BASE" "$M/Inkling-2-Mini-pi-adapted-lora-F16.gguf"
-shasum -a 256 "$M/$BASE" "$M/Inkling-2-Mini-pi-adapted-lora-F16.gguf"   # no shasum on this Linux? sha256sum, without -a 256
+shasum -a 256 "$M/$BASE" "$M/Inkling-2-Mini-pi-adapted-lora-F16.gguf"
 ```
+
+On a Linux without `shasum`, use `sha256sum` and drop `-a 256`.
 
 | File | Bytes | SHA-256 |
 | --- | --- | --- |
@@ -261,8 +247,8 @@ bun run "SKILLDIR/scripts/check-local-stack.ts" --url "http://127.0.0.1:$P" --mo
 | 0 | a server with this alias, this model file, the adapter and the context is already up | use it, skip the start, and leave it running in §9 |
 | 5 | a llama.cpp server there is still loading its model | probe again after a minute, at most three times; still 5 means treat it as 1 |
 | 4 | the right alias, file and context, but it is asleep (or does not say), so the adapter was not read | on a setup run you are about to use it, so first confirm with §1's command that the free memory covers the model (about 22 GB for IQ4_NL), then re-run with `--wake` (the read reloads it) and treat the result as 0 or 1. On a diagnosis, ask before waking |
-| 6 | this shell may not open loopback connections | nothing is known about the port: do not move to another one. Re-run with the network allowed, or have the user run the check and paste its output |
-| 1 | something else is there | if the `lora` line says the read failed, re-run once first. If its `model` line names a file from *Which run is this?* that you can reuse, set `BASE` and probe again. Otherwise leave it alone; set `P` to another port (8081, …) in every block, probe that one too, and start yours there on a 3 |
+| 6 | this shell may not open loopback connections (a sandbox) | nothing is known about the port: do not move to another one. Re-run with the network allowed, or have the user run the check and paste its output |
+| 1 | something else is there | if the `lora` line says the read failed, re-run once first. If `health` passes and `mode` is not printed, it is a llama.cpp server you may be able to reuse: go by `references/existing-server.md`. Otherwise leave it alone; set `P` to another port (8081, …) in every block, probe that one too, and start yours there on a 3 |
 
 Before the start, read free memory once more (§1's command): hours of download may have passed,
 and a server started into swap is the failure §1 exists to prevent.
@@ -272,7 +258,7 @@ M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local
 nohup llama-server -m "$M/$BASE" --lora "$M/Inkling-2-Mini-pi-adapted-lora-F16.gguf" \
   -c 65536 --alias inkling-pi --host 127.0.0.1 --port "$P" -ngl 999 --sleep-idle-seconds 900 \
   >> "$M/run/llama-$P.log" 2>&1 < /dev/null &
-pid=$!; disown; started="$(ps -o lstart= -p "$pid" | xargs)"
+pid=$!; disown; started="$(LC_ALL=C TZ=UTC ps -o lstart= -p "$pid" | xargs)"
 echo "$pid $started" > "$M/run/llama-$P.pid"; echo "LAUNCH pid=$pid started=$started"
 ```
 
@@ -288,7 +274,9 @@ ready=1; i=0; while [ $i -lt 15 ] && kill -0 "$pid" 2>/dev/null; do
 ```
 
 - **Keep the `LAUNCH` line: its pid and start time identify your launch**, and §9 stops the
-  server by those two values. The pid file holds the same pair for the user's later use; it and
+  server by those two values. `LC_ALL=C TZ=UTC` in front of `ps` makes the time read the same in
+  every shell, the user's own included, so keep it wherever the time is read (it is printed in
+  UTC). The pid file holds the same pair for the user's later use; it and
   the log carry the port in their names, so a second server on another port never overwrites
   them.
 - **Keep `--host 127.0.0.1`.** The server has no API key and allows every CORS origin (it warns
@@ -316,8 +304,7 @@ M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local
 bun run "SKILLDIR/scripts/check-local-stack.ts" --url "http://127.0.0.1:$P" --model-file "$BASE"; echo "exit=$?"
 ```
 
-Without bun, `references/measurements.md` §3 has the same reads by hand, with the same rule
-about waking. It reads `/health`, `/v1/models`, `/props` and `/lora-adapters` and must end in `OK`: the alias is
+The check reads `/health`, `/v1/models`, `/props` and `/lora-adapters` and must end in `OK`: the alias is
 listed, the loaded file is `BASE`, the context is at least 65536, and exactly one adapter, the pi
 adapter by file name, is applied at scale 1 (none, when the loaded file is
 `Inkling-2-Mini-pi-adapted-Q8_0.gguf`, which contains it). **The `lora` line is the one that
@@ -329,7 +316,8 @@ unless the server says it is awake or you pass `--wake`, and ends `ASLEEP` or `S
 with exit 4 instead. **On a diagnosis, ask the user before you pass `--wake`**: it reloads about
 20 GB into memory. A pass does not establish that the
 adapter file's contents are the published ones (§3's hash does that, for a file you can read),
-that tool calls work, or that pi reaches this server; §7 covers the last two.
+that tool calls work, or that pi reaches this server; §7 covers the last two. Without bun,
+`references/measurements.md` §3 has the same reads by hand, with the same rule about waking.
 
 ## 6. pi's provider entry
 
@@ -360,7 +348,7 @@ under another name and set `PROV` to it in every block.
 ```
 
 Put your `P` in `baseUrl`, and write the host as `127.0.0.1`, not `localhost`, which can resolve
-to another listener. List the model id once: pi uses the last of two entries with one id.
+to another listener (for a server that was already running, its own origin as you found it). List the model id once: pi uses the last of two entries with one id.
 `"api": "openai-completions"` is the line that matters. Without any `api`, pi 1.7.0 rejects the
 provider: it warns `no "api" specified`, then says `Unknown provider`. With `openai-responses` it
 would use an API the adapter was not trained with (its card says so). `apiKey` is a
@@ -374,11 +362,10 @@ bun run "SKILLDIR/scripts/check-local-stack.ts" --url "http://127.0.0.1:$P" --mo
   --pi-config "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/models.json" --provider "$PROV"; echo "exit=$?"
 ```
 
-It passes only when no `apiKey` or header value of the entry, and no key stored for the
-provider in `auth.json` beside the file, is a `!command` (pi would run it), the model id is listed once (case ignored), its effective `baseUrl` (its own, else the
-provider's) is exactly this server, its effective `api` is `openai-completions`, and its
-`contextWindow` is set and at most the server's context (pi assumes 128000 when it is missing,
-which overruns a 65536 server). **Run it before any pi session on code
+`--help` lists what must hold. Besides the rules above, no `apiKey`, header value or key stored in
+`auth.json` beside the file may be a `!command` (pi would run it), and `contextWindow` must be set
+and at most the server's context (pi assumes 128000 when it is missing, which overruns a 65536
+server). **Run it before any pi session on code
 the user wants kept on the machine**, not only at setup: it is the check that the entry still
 points here.
 
@@ -390,7 +377,7 @@ server log yourself:
 ```bash
 M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local
 L="$M/run/llama-$P.log"; before=; [ -r "$L" ] && before=$(grep -c 'prompt eval time' "$L"); w=$(mktemp -d) && ( cd "$w" && \
-NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 PI_OFFLINE=1 pi --provider "$PROV" --model inkling-pi --no-skills --no-extensions --no-mcp --no-session --no-context-files --tools read,write \
+NO_PROXY="127.0.0.1,localhost,[::1]" no_proxy="127.0.0.1,localhost,[::1]" PI_OFFLINE=1 pi --provider "$PROV" --model inkling-pi --no-skills --no-extensions --no-mcp --no-session --no-context-files --tools read,write \
   -p "Create a file named smoke.txt containing exactly the word OK, then read it back." < /dev/null && \
 cat smoke.txt ) && { [ -n "$before" ] && [ -r "$L" ] && echo " new requests: $(( $(grep -c 'prompt eval time' "$L") - before ))" \
   || echo " no server log to read: the request is not confirmed"; } || echo "SMOKE FAILED"
@@ -404,6 +391,7 @@ cat smoke.txt ) && { [ -n "$before" ] && [ -r "$L" ] && echo " new requests: $((
   from this server when you are its only client.** A good answer with zero new requests came from
   elsewhere. On a server other clients use, the count cannot be attributed: report §6's config
   check as the evidence and say the log check was not conclusive.
+- The scratch directory is a temporary one and holds only `smoke.txt`; the system clears it.
 - `L` is the log of a server YOU started. For a server someone else started, set `L` to its log
   (ask them where it is); with no log to read, report the request as not confirmed.
 - Reasoning effort needs no flag. With §6's entry pi sends no reasoning setting, with or without
@@ -416,14 +404,17 @@ To work interactively they run this in their own terminal, in the project direct
 cannot drive pi's full-screen UI). Give it with their provider name and model id filled in:
 
 ```bash
-NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 PI_OFFLINE=1 pi --provider <PROV> --model <model id> --no-extensions --no-mcp
+NO_PROXY="127.0.0.1,localhost,[::1]" no_proxy="127.0.0.1,localhost,[::1]" PI_OFFLINE=1 pi --provider <PROV> --model <model id> --no-extensions --no-mcp
 ```
 
 The three variables and the flags belong to one launch. Tell the user to put them on every pi
 command, `pi --continue` and `pi --resume` included: a session resumed with a bare `pi` runs
 without the proxy bypass and with pi's startup network calls on.
 
-Give the user §4's start block too, with their values written in: after a reboot, or once the
+Give the user the start command too. For a server you started that is §4's start block with their
+values written in. For one that was already running it is the owner's own command: ask for it when
+you do not have it, and never offer §4's block in its place, because its alias, context, paths and
+`--lora` may not match that server. The reason to give it: after a reboot, or once the
 server has been stopped, that is how they bring it back.
 
 **Say what "local" covers.** The model's answers come from this machine. `NO_PROXY` and `no_proxy`
@@ -458,7 +449,7 @@ process, by its start time. Write in the two values from §4's `LAUNCH` line:
 
 ```bash
 pid=<pid>; started="<started>"
-[ "$(basename "$(ps -o comm= -p "$pid")")" = "llama-server" ] && [ "$(ps -o lstart= -p "$pid" | xargs)" = "$started" ] \
+[ "$(basename "$(ps -o comm= -p "$pid")")" = "llama-server" ] && [ "$(LC_ALL=C TZ=UTC ps -o lstart= -p "$pid" | xargs)" = "$started" ] \
   && kill "$pid" && echo STOPPED || echo "NOT STOPPED: not the process that was launched, or kill failed"
 ```
 
@@ -479,7 +470,7 @@ and say so. The partial file stays, and §3's command resumes it:
 
 ```bash
 d=<pid>; started="<started>"
-[ "$(basename "$(ps -o comm= -p "$d")")" = "curl" ] && [ "$(ps -o lstart= -p "$d" | xargs)" = "$started" ] \
+[ "$(basename "$(ps -o comm= -p "$d")")" = "curl" ] && [ "$(LC_ALL=C TZ=UTC ps -o lstart= -p "$d" | xargs)" = "$started" ] \
   && kill "$d" && echo STOPPED || echo "NOT STOPPED: not the download that was started, or kill failed"
 ```
 
@@ -499,7 +490,7 @@ The first two columns are the diagnosis. The fix is for a setup run, or after th
 | Check ends `LOADING`, exit 5 | the model is still loading | wait and re-run, at most three times (§4) |
 | Check ends `ASLEEP`, exit 4 | the idle sleep unloaded the model | `--wake` reads the adapter and reloads the model (§4) |
 | Check: `pi-context` FAIL, or long sessions fail once they pass the server's `-c` | `contextWindow` is missing (pi assumes 128000) or above the context the check requires of the server | pick one number N, at most the size the check's `context` line reports and at least §4's 32768 floor: set `contextWindow` to N (§6) and pass `--min-ctx N` to every check. A server below the floor needs a larger `-c` (yours) or its owner's decision |
-| Check: `alias` FAIL, the line lists other names, and everything else passes | the server was started without `--alias`, or with another one; pi still works | none needed. To make the names match: pi's model `id`, or `--alias` at the next start |
+| Check: `alias` FAIL, the line lists other names, and everything else passes | the server was started without `--alias`, or with another one; pi still works | none needed on the server. Make pi's model `id` and the check's `--alias` the listed name |
 | Check: `pi-api`, `pi-baseUrl` (another host or port), `pi-model`, `pi-commands` or `pi-auth` FAIL | pi's entry does not point at this server through chat completions | fix that key in `models.json` (§6) |
 | pi answers, zero new requests in the log | pi used another provider | check the two flags and `PROV`, then §6's check |
 | The machine starts swapping | too little free memory for this file and context | stop your server and report the memory numbers; a smaller `-c` is the user's call, and §4's `-c` bullet says what must follow it |
@@ -512,6 +503,9 @@ The first two columns are the diagnosis. The fix is for a setup run, or after th
   speculative-decoding measurements with their limits, what pi sends, and the by-hand version of
   the check. Read it for a "why is it slow" or "is X worth enabling" question, or when bun is
   absent.
+- **`references/existing-server.md`** — how to find the origin, model id, file, context and adapter
+  of a server you did not start, and which FAIL lines are harmless. Read it before the first check
+  of a diagnosis, and before you reuse a running server.
 - **`references/another-model.md`** — what changes in §1 and §3–§7 for a GGUF model other than
   Inkling-2-Mini. Read it before item 1 of such a run.
 - **`references/task-prompts.md`** — task prompts with what the skill should add over the bare

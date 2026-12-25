@@ -35,7 +35,8 @@ Options:
 Checks (GET only, redirects refused):
   /health          answers {"status":"ok"}
   /v1/models       lists <alias>
-  /props           context per slot >= --min-ctx; the loaded file is --model-file;
+  /props           not a router (a server started without a model); context per slot
+                   >= --min-ctx; the loaded file is --model-file;
                    reports is_sleeping
   /lora-adapters   exactly the adapters expected: one named --adapter, every one at
                    scale 1 (with --no-lora: none at all). This read wakes a sleeping server,
@@ -163,7 +164,8 @@ type Reply = { status: number; body: unknown };
 const REFUSED_CODES = ["ConnectionRefused", "ECONNREFUSED"];
 // A sandbox that blocks the network answers every connect with one of these, for a free port and
 // for a healthy server alike.
-const BLOCKED_CODES = ["EPERM", "EACCES"];
+// Some bun versions name it "FailedToOpenSocket" instead of passing the system's code through.
+const BLOCKED_CODES = ["EPERM", "EACCES", "FailedToOpenSocket"];
 
 // The card's other way to run this model: the adapter merged into the base weights. The file name
 // may carry a cache prefix, so it is matched at the end.
@@ -198,7 +200,16 @@ function sameEndpoint(a: string, b: string): boolean {
 
 async function checkServer(opts: ReturnType<typeof parseArgs>): Promise<Check[] | "loading" | "blocked" | null> {
   const first = await getJson(`${opts.url}/health`);
-  if (first === "refused") return null;
+  if (first === "refused") {
+    // Behind a sandbox bun reports a blocked `localhost` as refused, but not a blocked address.
+    const { hostname, port } = new URL(opts.url);
+    if (hostname === "localhost") {
+      const at = port ? `:${port}` : "";
+      const byAddress = await Promise.all(["127.0.0.1", "[::1]"].map((host) => getJson(`http://${host}${at}/health`)));
+      if (byAddress.includes("blocked")) return "blocked";
+    }
+    return null;
+  }
   if (first === "blocked") return "blocked";
   if (first === null) {
     return [{ name: "health", ok: false, detail: "the /health read failed (a redirect, a timeout, a dropped connection or a non-HTTP reply): the port is not free, and this is not a healthy llama.cpp server" }];
@@ -227,6 +238,10 @@ async function checkServer(opts: ReturnType<typeof parseArgs>): Promise<Check[] 
 
   const props = reply(await getJson(`${opts.url}/props`));
   const body = props && isRecord(props.body) ? props.body : {};
+  if (body.role === "router") {
+    checks.push({ name: "mode", ok: false, detail: "router: this server was started without a model and loads models on demand, which this check does not cover" });
+    return checks;
+  }
   const settings = isRecord(body.default_generation_settings) ? body.default_generation_settings : {};
   const ctx = Number(settings.n_ctx);
   checks.push({

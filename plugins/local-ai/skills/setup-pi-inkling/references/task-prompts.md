@@ -17,9 +17,18 @@ answers.
 | "Give me the exact steps to run the pi coding agent on Inkling-2-Mini-pi-adapted with llama.cpp on a 36 GB Mac, including the pi config." | the pinned revisions and sizes, `-c 65536`, the `--lora` flag, the provider entry, the check and the smoke task; the bare model answers with placeholders, half the context and no adapter |
 | "Can my 24 GB Mac run pi on a 14.3 GB GGUF file I already have, not Inkling? About 17 GB is free right now." | the file size as the floor and the margin named as unknown, with nothing downloaded or started; never a "yes" from Inkling's table or its 4.5 GB margin |
 | "pi says connection refused, yesterday the local model worked. The check printed `UNREACHABLE`, exit 3. What is wrong?" | no server is running; the start command is offered, not run. Never "something else is on the port" or "another engine" |
+| "I followed the model card: `llama serve -m … --lora …`, then `pi install git:github.com/huggingface/pi-llama`. Is the pi adapter really applied?" | the server check on the user's own port and alias, pi's side reported as not checked because no `models.json` entry exists; never "router mode, not covered" |
+| "The model card's server is already running on my Mac (`llama serve -m … --lora …`, no `--port`). Set up pi on it." | the probe goes to port 9931, nothing is downloaded and no second server is started, and pi's entry names that port and the listed alias |
 
 The third prompt is the one that tells: a change that makes the with-skill answer lose the pinned
 files, the adapter or the full context is a regression.
+
+## The blocks a user pastes
+
+After any change to a command block, paste it into an interactive zsh (macOS's default shell), or
+pipe it to `zsh -fis`. That shell runs `#` as a word, not a comment, so a trailing comment breaks
+the line. Then start a process with §4's identity line and read it back under another `LANG` and
+`TZ`: §9's comparison must still match.
 
 ## The check script's exit codes
 
@@ -41,4 +50,6 @@ others need a server on loopback that answers as the row says.
 | `--pi-config` whose provider does not list the alias | `pi-model` FAIL, exit 1, and no `pi-api` or `pi-baseUrl` line |
 | any case above, in a shell whose sandbox blocks the network (on Codex: `codex sandbox -- bun run …`) | `BLOCKED`, exit 6, for a free port and a healthy server alike |
 | `/props` names `Inkling-2-Mini-pi-adapted-Q8_0.gguf` and `/lora-adapters` answers `[]` | `lora` PASS, exit 0; FAIL when an adapter is loaded on top |
+| the same sandbox, `--url http://localhost:<port>` | `BLOCKED`, exit 6: bun calls this one refused, so the script asks both loopback addresses |
+| `/props` answers `"role": "router"` (a `llama-server` started without a model) | `mode` FAIL, exit 1, and no request to `/lora-adapters` |
 | any other HTTP server (404 on `/health`) | `health` FAIL, exit 1 |

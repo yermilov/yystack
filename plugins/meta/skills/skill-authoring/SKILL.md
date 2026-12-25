@@ -375,6 +375,9 @@ because SKILL.md is Markdown.
     is not set in the agent's shell. When you fix an invocation, replace the old form. A plugin's
     `bin/` directory is on `PATH` on some hosts and not others, so verify it per host before
     relying on it.
+  - **A command block carries no trailing `#` comment when a user may paste it into a terminal.**
+    Interactive zsh, macOS's default shell, reads `#` as a word there: a `?` or an apostrophe in the
+    comment stops the command from running at all. Put the explanation in a sentence beside the block.
   - **A script refuses arguments it did not parse** (exit 2 with a one-line reason) and its errors
     say whether a failure is permanent or worth a retry.
   - **A URL argument is parsed and its host matched exactly**, and the downstream tool gets a
