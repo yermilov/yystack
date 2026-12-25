@@ -373,6 +373,35 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
 
 ## Fallback: no variants list
 
+  **`tweet-result` refused (403, `x-video-variants.ts` exits 2) does not mean no mp4** — try
+  `curl -s https://api.fxtwitter.com/i/status/<id> | jq '.tweet.media.videos[]? | {duration, variants}'`
+  first (a quoted post's video is under `.tweet.quote`).
+
+  **Frames without saving the file** (no `ffmpeg`, or a download isn't wanted): open a 640–1280 wide
+  mp4 URL itself in a browser tab and run this as a page script, then screenshot. It draws a 30-cell
+  timestamped contact sheet over the page. A sample only, with no audio check. If `v.readyState`
+  stays 0 or `v.error` is set, the browser did not load or decode it; black cells alone prove
+  nothing (fades, dark scenes), so sample other timestamps.
+
+  ```js
+  const v=document.querySelector('video'); v.pause();
+  if(v.readyState<1) throw new Error('not loaded yet: wait, then run again');
+  const h=Math.round(300*v.videoHeight/v.videoWidth);
+  if(!window.__sheet){const c=document.createElement('canvas'); c.width=1500; c.height=6*h;
+    c.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;background:#000;z-index:9999';
+    document.body.appendChild(c); window.__sheet={c,i:0};}
+  const s=window.__sheet, x=s.c.getContext('2d'); x.font='14px sans-serif'; x.fillStyle='#ff0';
+  for(let n=0;n<6&&s.i<30;n++){const i=s.i, t=(i+0.5)*v.duration/30;
+    await new Promise((ok,no)=>{const w=setTimeout(()=>no(new Error('seek stalled at '+t)),5000);
+      v.onseeked=()=>{clearTimeout(w);ok()}; v.currentTime=t});
+    x.drawImage(v,(i%5)*300,Math.floor(i/5)*h,300,h);
+    x.fillText(t.toFixed(0)+'s',(i%5)*300+4,Math.floor(i/5)*h+16); s.i++;}
+  s.i
+  ```
+
+  Run it again until it returns 30: six seeks a call keeps inside a driver's script time limit, and
+  a stalled seek keeps the cells already drawn. Reload the tab before another video.
+
   **Fallback — only when the `variants` list isn't reachable** (`tweet-result` fails, or the post
   isn't publicly embeddable): the poster frame's CDN path still works, but **do NOT rebuild it
   under `/media/`.** It lives on deeper, differently-shaped paths
