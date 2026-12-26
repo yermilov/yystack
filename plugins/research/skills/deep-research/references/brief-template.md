@@ -29,7 +29,8 @@ my read on the merged recommendation.]
 
 [Citations I verified with my own web search. Claims I think one or both models got
 wrong despite their confidence. Claims that smell like hallucinations and I
-couldn't confirm.]
+couldn't confirm. For each claim the recommendation rests on, the queries I typed,
+word for word, and what I found that disagrees.]
 
 ## Recommendation
 

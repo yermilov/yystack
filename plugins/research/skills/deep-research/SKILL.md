@@ -158,6 +158,10 @@ a refusal, a browser crash or an exhausted quota.
 
 Do your own pass — web search plus what you know — into `01_self_grounding.md`: the actual question,
 what you think the answer is with a confidence per claim, and the 2–4 places you're most likely wrong.
+**Keep your guess out of the search query.** A query that already holds the answer ("<product> price
+$49") returns pages that agree with it, and each can be a real page. Search the open question first
+("<product> price"), and put a specific answer into a query only after a source gave it to you. List
+the queries you typed in the note, word for word, beside the claim each one supports.
 **Do not feed this note to the council** — the point is to see what they bring without your framing.
 
 ## Phase 2 — Stage 1: the open question, in parallel
@@ -290,7 +294,10 @@ checked or pushed back on · recommendation · open questions · sources (verifi
 - **Verify every load-bearing citation** with your own search; both members hallucinate sources,
   and DR footnotes can misquote their page or point at nothing. Open each
   URL and find the quoted claim on it; `link-rot-checker`, if installed, checks that a list of links
-  is live. Drop the unverified — an empty source list beats a wrong one.
+  is live. Drop the unverified — an empty source list beats a wrong one. A page that
+  states the claim shows only that such a page exists: for each claim the recommendation rests on, also
+  search the open question without the claimed answer and look for a source that disagrees. Opening the
+  cited URL needs no search for the claim itself. List every query you did type in the brief.
 - **Disagree with the council when you have grounds**, and say so; don't launder consensus.
 - **Don't smuggle your prior in** — if your self-grounding note was wrong, say that.
 - **Keep it lean** — 1–2 dense pages.
