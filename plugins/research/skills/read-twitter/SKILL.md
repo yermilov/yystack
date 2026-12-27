@@ -58,7 +58,10 @@ scroll with real input events).
   quoted post, and what it could not collect. It handles the traps of X's syndication endpoint (a
   missing `token` answers `{}`, a wrong post can come back for a right id, a long post's body is
   absent). An X Article: `bun run "SKILLDIR/scripts/x-article.ts" "<URL>"`. Say plainly that the
-  self-thread and replies could not be collected. **No shell either, but a web-fetch tool** → fetch
+  self-thread and replies could not be collected. **`x-post.ts` or
+  `x-video-variants.ts` exits 2 with `HTTP 403`** → that is the syndication endpoint alone; `curl https://api.fxtwitter.com/i/status/<id>` can still answer
+  with `tweet.text`, `tweet.media.all[].url` (video mp4 included) and `tweet.quote` — try it for the
+  post and for each quoted id before calling anything unreadable. **No shell either, but a web-fetch tool** → fetch
   `cdn.syndication.twimg.com/tweet-result?id=<id>&lang=en&token=a` (keep the `token`) and
   `api.fxtwitter.com/<handle>/status/<id>`; an empty read is a claim about the fetch wrapper, not the
   post (`references/x-native.md`). `api.vxtwitter.com` is not a substitute for either
