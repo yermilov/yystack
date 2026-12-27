@@ -5,7 +5,7 @@ The depth behind read-twitter's native-video step (SKILL.md, Step 6b) and CDN me
 
 Sections: Photos off the CDN · Native video: sampled frames · Burned-in subtitles: the subtitle band
 · A frame-sequence claim: measure it · Audio: present, silent or speech · Speech: transcribe it · A
-claim that sound is synced to picture · Fallback: no variants list · The poster frame as evidence.
+claim that sound is synced to picture · Whose footage is it · Fallback: no variants list · The poster frame as evidence.
 
 - **Media pixels straight off the CDN**, when the Step 6 lightbox walk is not available — a
   **native X video**, which has no `/photo/<N>` link at all, or a media node you can see in the
@@ -370,6 +370,45 @@ claim that sound is synced to picture · Fallback: no variants list · The poste
   Clean harmonic stacks and flat-topped noise bursts fit a synthesised («Web Audio API») source. Say *consistent with* it: a spectrogram cannot prove how a
   sound was made.
 
+
+## Whose footage is it: a re-upload check
+
+A post may present a video as its author's own work while a reply names an earlier one. Do not settle
+it from the reply, or from two contact sheets that look alike: two renders of one public script look
+alike too. Download both mp4s and match every frame of the suspect clip against the other one
+(Python + numpy). Run it again against an unrelated clip as the control.
+
+```python
+import subprocess, sys, numpy as np
+def frames(path):   # 10 fps, 64x36 gray, each frame made zero-mean and unit-length
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", "fps=10,scale=64:36,format=gray",
+                          "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
+    v = np.frombuffer(raw, np.uint8).reshape(-1, 64 * 36).astype(float)
+    v -= v.mean(1, keepdims=True)
+    return v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-9)
+a, b = frames(sys.argv[1]), frames(sys.argv[2])      # suspect, earlier
+best, at = np.empty(len(a)), np.empty(len(a), int)
+for i in range(0, len(a), 500):                      # in batches: all pairs at once is GBs on long clips
+    r = a[i:i + 500] @ b.T
+    best[i:i + 500], at[i:i + 500] = r.max(1), r.argmax(1)
+off = (at - np.arange(len(a))) / 10                  # EVERY frame, not a sample of them
+mode = np.median(off[best >= 0.9]) if (best >= 0.9).any() else 0.0
+print("median", np.median(best).round(3), "p10", np.percentile(best, 10).round(3))
+print("offset", round(float(mode), 1), "s; frames at >=0.9 AND within 0.2 s of it:",
+      np.mean((best >= 0.9) & (abs(off - mode) <= 0.2)).round(3))
+```
+
+Read the last figure. Close to 1, with the control close to 0, means the suspect shows the same
+pictures at about the same pace as one continuous stretch of the earlier clip. «About»: shuffling
+within the 0.2 s tolerance (two neighbouring frames swapped) still passes, so claim no more than that.
+Below that, print `off` and look: cuts and reordering show as jumps. A static or looping shot matches
+several places equally well and `argmax` takes the first, and a blank frame scores 0 even against
+itself, so such stretches are inconclusive, not a mismatch. Cropping, mirroring, a speed change or a
+new overlay lowers the score, so a low score does not prove the footage is original.
+
+Report the numbers, both post dates and both authors. A match shows the same pictures and timing. It
+does not show that one file was made from the other (two runs of one deterministic script can render
+identically), who made it, or whether it was reused with permission.
 
 ## Fallback: no variants list
 

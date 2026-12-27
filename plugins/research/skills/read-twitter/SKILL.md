@@ -303,6 +303,7 @@ Say when a tall image was cropped. If a screenshot fails, say so for that image 
    (`references/native-video.md` has each protocol): burned-in captions → read the subtitle band
    from tiled crops, no transcription needed; "stop motion" / "no flicker" → frame-difference
    curve; "timed with the music" → cut-versus-onset test against a shifted-offset null.
+   A reply says the footage is someone else's → frame-match it against the earlier clip.
 
 ## Step 7 — Follow embedded links
 
