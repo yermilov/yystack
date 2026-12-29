@@ -193,7 +193,7 @@ function pathExists(token: string, fileDir: string): boolean {
 const PATHLIKE = /^(?:\.{1,2}\/)?[\w@.-]+(?:\/[\w@.*?{},[\]-]*)+$/
 const FILEISH = /(\/|\.[A-Za-z][\w]{0,4})$/
 const PLACEHOLDER = /<[^>]*>|\b(?:X{3,}|N{3,})|\.\.\./
-const SCRIPT_CMD = /\b(npm run|pnpm run|yarn run|bun run|pnpm|yarn)\s+([\w:.-]+)/g
+const SCRIPT_CMD = /\b(npm(?= test\b)|npm run|pnpm run|yarn run|bun run|pnpm|yarn)\s+([\w:.-]+)/g
 const UNREASONED = /\b(MUST|NEVER|ALWAYS)\b/
 const REASON = /\bbecause\b|\bsince\b|\bso that\b|\botherwise\b|\bor else\b|\s[—–]\s|\(/i
 // A Claude Code import: `@` at a word start, then a path (a backslash escapes a space). It counts as an
@@ -329,6 +329,8 @@ function auditContent(f: string, realFile: string, dir: string) {
   for (const { line, n, fenced } of proseLines(text)) {
     if (!fenced) {
       for (const m of line.matchAll(/`@([^`\s]+)`/g)) {
+        // `@/x` is usually a source path alias: treat it as an absolute import only when that file exists.
+        if (m[1].startsWith('/') && !(existsSync(m[1]) && statSync(m[1]).isFile())) continue
         if (importPath(m[1])) add('warning', f, `@${m[1]} is inside backticks, so Claude Code will not import it; write it bare if it is meant as an import`, n)
       }
     }

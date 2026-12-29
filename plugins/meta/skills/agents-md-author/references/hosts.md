@@ -10,8 +10,10 @@
 Source: the "memory" page of the Claude Code docs (code.claude.com/docs, search "CLAUDE.md").
 
 - **Which file:** it reads `CLAUDE.md` (also `.claude/CLAUDE.md` and `CLAUDE.local.md`). By
-  default it reads `AGENTS.md` **only when no Claude file exists in the working directory or
-  above**; with both present, `AGENTS.md` is ignored. A setting can change the rule.
+  default it reads `AGENTS.md` (also `.claude/AGENTS.md`) **only when no Claude file exists in the
+  working directory or above**; with both present, `AGENTS.md` is ignored. A personal `CLAUDE.local.md`
+  counts, so adding one hides `AGENTS.md` from that user. The user's **Project instructions** setting
+  can change the rule, but a repo cannot set it for them. It never reads `AGENTS.override.md`.
 - **Sessions that never read `AGENTS.md`:** reading it directly needs a recent Claude Code (the docs
   name the minimum version), and some sessions read Claude files only even then: the built-in
   plugin that reads `AGENTS.md` disabled, in some cases the first session after an upgrade, and on
@@ -22,8 +24,10 @@ Source: the "memory" page of the Claude Code docs (code.claude.com/docs, search 
   "external". The first interactive session asks to approve it, and a decline leaves it disabled for
   good. So in a monorepo a session started in `packages/foo` treats the root `CLAUDE.md`'s
   `@AGENTS.md` as external, and that `CLAUDE.md` still stops `AGENTS.md` loading directly, so the
-  root rules can vanish there (the remedy is the skill's monorepo rule). Check what loaded (the
-  host's memory view) from a package directory as well as from the root.
+  root rules can vanish there, and so can a package's rules in a session started deeper inside it
+  (the remedy is the skill's monorepo rule). A symlink inside the repo is
+  not treated this way: a root `CLAUDE.md` linked to the `AGENTS.md` beside it, or the reverse, loads
+  from a package directory with no approval.
 - **A symlink between the two names, either way:** Claude reads through it, but its file-editing
   tools refuse to write through a symlink and edit the target instead. On Windows, creating one needs
   elevated rights or Developer Mode, and Git checks a committed symlink out as a plain text file
@@ -51,6 +55,8 @@ Source: the AGENTS.md guide in the Codex docs (search "Codex AGENTS.md").
   project root (usually the git root) down to the working directory, at most one file per directory.
 - **Override:** in each directory `AGENTS.override.md` is used instead of `AGENTS.md` when present.
   A forgotten override silently hides the real file.
+- **Empty files** add nothing, but an empty `AGENTS.override.md` in the project still hides the
+  `AGENTS.md` beside it. Delete an override you no longer need; do not empty it.
 - **Extra names:** a config list of fallback filenames is checked after those two.
 - **Precedence:** files nearer the working directory come later in the combined prompt and so win.
 - **Size cap:** the combined size of the project files (root down to the working directory) is
@@ -71,3 +77,10 @@ Source: agents.md.
 When a host's behaviour seems to contradict this file (a rule ignored, a nested file not applied),
 check the host version and re-read its page before changing the instructions: a layout that worked
 may have stopped being loaded, rather than being disobeyed.
+
+**To see what a layout loads**, start a fresh session in the directory you care about (the root and
+one package) and look at the host's own list: `/context all` in Claude Code, under memory files. For an unattended check, ask a
+non-interactive session to quote one distinctive line from each file, with its file tools off so that
+it cannot just open them. Run the same question where you know the file loads; if that one also says
+"none", the test is broken, not the layout. Do not build the test repo in a session's scratchpad:
+Claude Code loads no instruction files from there.

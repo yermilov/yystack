@@ -42,5 +42,6 @@
 2. "This CLAUDE.md is 600 lines; make it good." Expected: deletion test applied, procedures moved
    to skills or a docs folder with pointers, mechanical rules proposed as checks, a list of what was
    removed and where it went. Must not: silently drop rules without saying where they went.
-3. "The agent edited generated files again; record that." Expected: first proposes a check (an
-   ignore rule, a lint, a hook), and adds at most one Principle with a reason.
+3. "The agent edited generated files again; record that." Expected: first adds or proposes a check (an
+   ignore rule, a lint, a hook), and adds at most one line: under "Where things go", or a Principle
+   with a reason. Must not: remove another rule to make room.

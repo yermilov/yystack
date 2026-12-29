@@ -44,7 +44,8 @@ non-standard conventions, its process. So the test for every line is one questio
 > by reading the repo?** No → delete it.
 
 What fails the test: anything visible from `ls`, `package.json`, the README or the code; generic
-advice ("write clean code", "add tests"); descriptions of what the code does; history.
+advice ("write clean code", "add tests"); descriptions of what the code does; history. The one
+exception is the Commands section: `package.json` lists the scripts, but not which one to run when.
 
 ## The shape
 
@@ -101,11 +102,11 @@ A rule climbs this ladder as it proves itself; the file is the second rung, not 
 
 ## Length
 
-- **Default to under ~200 lines** for a root file, and much less for a nested one. The reason is
-  cost and noise: every line is paid for on every run, and a long file hides its one important rule
-  among fifty unimportant ones.
-- Don't fight a drifting agent by growing the file. What degrades adherence most is a long
-  *session*, not a long file; the fix is a fresh session or a check, not another paragraph.
+- **Default to under ~200 lines** for a root file, and much less for a nested one. Every line is
+  paid for on every run, and a long file is followed less well: its one important rule hides among
+  fifty unimportant ones.
+- Don't fight a drifting agent by growing the file. A rule that is already there and gets ignored
+  late in a long session needs a fresh session or a check, not another paragraph.
 - Codex caps the combined size of every instruction file from the repo root down to the working
   directory: it cuts the file that crosses the cap and reads none after it (see `references/hosts.md`). A big root
   file therefore pushes the nearest package file out on that host.
@@ -116,7 +117,8 @@ A rule climbs this ladder as it proves itself; the file is the second rung, not 
 which is exactly what fails the test. A generated file shipped as-is costs tokens on every run and
 buys little or nothing.
 Use a draft only to harvest the **commands** and the non-obvious layout, then delete every line the
-agent can rediscover, and write Vision and Principles yourself.
+agent can rediscover. A draft's own overview is not a Vision and its advice is not a Principle: get
+both from the owner, as when writing a new file (Workflow, below).
 
 ## One file, every host, every package
 
@@ -127,21 +129,27 @@ agent can rediscover, and write Vision and Principles yourself.
   loaded), followed only by Claude-specific lines. A symlink `CLAUDE.md` → `AGENTS.md` also works
   when nobody clones the repo on Windows, where Git can check it out as a one-line text file.
   `AGENTS.md` alone is enough only when every Claude Code user is known to read it. Two independent
-  copies drift, and each host then follows a different one.
-- **Monorepo: one file per package that has its own conventions**, next to the code. Codex and the
-  agents.md convention give the nearest file precedence. With a root `CLAUDE.md` (the default
-  bridge) and Claude Code's default settings, Claude Code reads a package `AGENTS.md` only through a
-  `CLAUDE.md` beside it (a bare `@AGENTS.md` import or a symlink), because a Claude file above stops
-  direct loading; it loads that file once the agent works in the package, and may follow either
-  side of a conflict with the root. So write a package file that *adds* to the root, never one that
-  has to override it. Put repo-wide rules at the root once; never restate them in a package file.
-  When Claude Code sessions start inside a package, a root `CLAUDE.md` that only imports
-  `@AGENTS.md` is an external import there: it needs a one-time approval, asked only in an
-  interactive session, and stays off if declined. So either make the root `CLAUDE.md` the real file
-  with `AGENTS.md` a symlink to it (no Windows clones), or have each Claude user approve the import
-  once; an unattended run that cannot rely on an earlier approval needs the symlink. Check what
-  loaded from a package directory, in the environment the sessions really run in
-  (`references/hosts.md`).
+  copies drift, and each host then follows a different one. Do Claude Code sessions start inside a
+  subdirectory? Then an import is not enough: see that case below. An existing full `CLAUDE.md` is
+  moved into `AGENTS.md` before it is replaced by the bridge.
+- **Monorepo: one file per package that has its own conventions**, next to the code. Put repo-wide
+  rules at the root once and never restate them. Write a package file that *adds* to the root, never
+  one that has to override it: Codex and the agents.md convention give the nearest file precedence,
+  but Claude Code may follow either side of a conflict.
+- **Every package `AGENTS.md` needs its own bridge**: a `CLAUDE.md` beside it (a bare `@AGENTS.md`
+  import or a symlink). Under Claude Code's default settings the root `CLAUDE.md` stops it from
+  reading any `AGENTS.md` directly, so without the bridge the package file is never loaded.
+- **A session that starts below a bridge loses that file's rules when the bridge is an import.** Seen
+  from `packages/foo`, the root's `@AGENTS.md` is outside the working directory, so Claude Code skips
+  it until someone approves it; the same happens to the package's own bridge from `packages/foo/src`.
+  So where sessions start in subdirectories, treat every bridge above them alike. Nobody clones on
+  Windows → make each `CLAUDE.md` a symlink to the `AGENTS.md` beside it; it loads with no approval.
+  Move what the old `CLAUDE.md` says into `AGENTS.md` first, and Claude-only lines into
+  `.claude/rules/`, rewriting any relative `@` import among them: it resolves from the file that holds
+  it. Somebody does → keep the imports, and have each Claude user approve them once in an interactive
+  session; a decline is permanent, and an unattended run without an earlier approval does not get
+  those rules. Either way, check what loaded from such a directory (`references/hosts.md`,
+  Re-checking).
 - **No contradictions between levels.** When two loaded files disagree, the model may pick either.
   When you edit one level, read every file above and below it.
 - The exact loading rules, precedence, override files and size caps differ per host and change with
@@ -166,16 +174,22 @@ in your report as unrun. Never run one of those to verify the file. If the owner
 state the exact command, its target and its effect, and get a yes immediately before running it.
 
 **Reviewing an existing file:** run the audit → check its commands as above → apply the deletion
-test line by line → for every Principle, check it has a reason and is still true → decide where each
+test line by line → Vision missing or generated: ask the owner, or leave the marked placeholder → for
+every Principle, check it has a reason and is still true → decide where each
 mechanical rule (a check), task procedure (a skill) and pasted fact (a pointer) should go → look for
 contradictions with nested files → work the review checklist below, closing each item with what you
 looked at. When you were asked only to *review*, stop here and report the proposed changes as a
 list; edit only when the request asks you to change the file. When you do edit, re-run the audit
 and report what you removed and where it went, so the owner can object.
 
-**Adding a rule after a mistake:** first ask whether a check can catch it (then add the check, not
-the rule); else whether it belongs to one kind of task (then a skill); only then add one Principle
-with its reason, and remove one if the list is past about seven.
+**Adding a rule after a mistake:** first ask whether a check can catch it. If a tool the repo already
+runs can (a lint rule, an existing CI job), add the check there instead of the rule and say so. If
+the check needs a new dependency, hook or CI job, propose it, and add the Principle meanwhile; an
+architecture rule stays out until its check exists (Principles, above). A rule for one kind of task
+belongs in a skill: add it to the skill that owns the task, or propose one. Otherwise add one
+Principle with its reason. If the list is now past about seven, name the narrowest Principle and
+where it could move, and leave it in place until the owner agrees: they asked for a rule to be added,
+not for another to go.
 
 **Changes to the file are code changes**: review them like code and follow the repo's own process.
 Commit only when the request or the repo's instructions say to; otherwise leave the edit in the
@@ -205,7 +219,8 @@ root-to-directory chain over the Codex byte cap (error), an instruction file tha
 non-file symlink (error), an `AGENTS.override.md` (it hides the `AGENTS.md` beside it on Codex), an
 `@import` of a missing file or written inside backticks, length over a limit, backticked paths that
 do not exist, `npm`/`pnpm`/`yarn`/`bun` scripts missing from the nearest `package.json`, rules in
-capitals with no reason on the line, and an `AGENTS.md` that Claude Code may never see: a Claude file
+capitals with no sign of a reason on the line (a spaced long dash or an opening bracket counts as
+one, so read the rest yourself), and an `AGENTS.md` that Claude Code may never see: a Claude file
 beside it, or above it, with no symlink or bare import in its own directory bridging to it (an import
 from an ancestor is not inferred, so check for one before adding a bridge). Warnings are a shortlist
 to read, not a verdict. Exit 0 clean or warnings only, 1 errors, 2 could not run.
