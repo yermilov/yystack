@@ -450,9 +450,22 @@ You don't know a skill helps until you compare **with-skill vs. no-skill** on th
 **Tuning a description or body until the set passes is hill climbing, and it overfits.** Hold some
 prompts out of what you read while editing and drop an edit that makes those worse; once you pick
 between edits by their score, they are no longer held out. Rerun the unchanged skill a few times
-first: a gain no larger than that spread is noise. Fix the cause of a
-miss and never paste the failing prompt's wording into the skill. A prompt that fails every run
-whatever you change is a suspect test or grader, so read it before editing again.
+first: a gain no larger than that spread is noise. Before you have measured it, assume that one run
+of 20 independent pass/fail prompts (near-duplicates are not independent) pins a single pass rate
+only to about ±22 percentage points (`1/sqrt(prompts)`, worst case). Repeat runs narrow that by less
+than their count suggests, because runs of one prompt tend to agree, and they add no coverage. Fix
+the cause of a miss and never paste the failing prompt's wording into the skill. A prompt that fails
+every run whatever you change is a suspect test or grader, so read it before editing again.
+
+**Two or three edits in a row with no gain above that spread → stop editing and sort the remaining
+misses by cause**, because more text fixes only the first:
+
+- the skill lacks the fact → add it;
+- the fact is there but the agent did not reach it → move or merge it, do not add more;
+- the grader or expected result is wrong → fix it and re-grade every version's saved answers;
+- the test prompt is wrong → fix it and rerun it on every version;
+- the session failed before it could answer → void the run;
+- the result flips between identical runs → add prompts or runs, or stop here.
 
 A user-only skill (§1) has no trigger set: the model never routes to it. Run only the task prompts.
 
