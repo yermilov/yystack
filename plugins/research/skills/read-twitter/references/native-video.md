@@ -5,7 +5,8 @@ The depth behind read-twitter's native-video step (SKILL.md, Step 6b) and CDN me
 
 Sections: Photos off the CDN · Native video: sampled frames · Burned-in subtitles: the subtitle band
 · A frame-sequence claim: measure it · Audio: present, silent or speech · Speech: transcribe it · A
-claim that sound is synced to picture · Whose footage is it · Fallback: no variants list · The poster frame as evidence.
+claim that sound is synced to picture · Whose footage is it · Live, or
+rendered afterwards · Fallback: no variants list · The poster frame as evidence.
 
 - **Media pixels straight off the CDN**, when the Step 6 lightbox walk is not available — a
   **native X video**, which has no `/photo/<N>` link at all, or a media node you can see in the
@@ -409,6 +410,28 @@ new overlay lowers the score, so a low score does not prove the footage is origi
 Report the numbers, both post dates and both authors. A match shows the same pictures and timing. It
 does not show that one file was made from the other (two runs of one deterministic script can render
 identically), who made it, or whether it was reused with permission.
+
+## Live, or rendered afterwards: look for the future on screen
+
+  **A demo of something that reacts in real time (an instrument, a tracker, an AR overlay) → before you
+  repeat "it works live", look for a value the frame could not have known yet.** Read one early and one
+  late full-size frame for:
+  - **a count of unscripted events shown with its FINAL total from the start** (`001 / 524` hits). When
+    nothing set that number in advance, it is known only once the playing stops, so the picture was
+    composed after the recording ended. Rule out first a total of time or frames (a fixed-length recording
+    knows it), a scripted input (a set song or test sequence) and a session set to stop at N events; if
+    you cannot, call it a clue;
+  - **a timeline or waveform that draws events to the right of the "now" marker.** Alone it proves only
+    that the picture lags the events by at least that much: a live view with a short buffer does it too;
+  - a label such as `take 02` or an export watermark, which is only a hint.
+
+  None of them shows that the system cannot run live: a live session can be logged and rendered later.
+  So report three separate things: what the frames show, whether the author states a latency, and
+  whether they answered the people who asked. For the last one, search
+  `conversation_id:<root id> (latency OR realtime OR "real time" OR live)`, read the author's own replies,
+  and open one or two of the most-liked questions, since search can miss a reply. A reply from `@grok`
+  or a bystander that gives a figure is not the author's answer.
+
 
 ## Fallback: no variants list
 

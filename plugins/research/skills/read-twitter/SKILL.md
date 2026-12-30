@@ -304,6 +304,7 @@ Say when a tall image was cropped. If a screenshot fails, say so for that image 
    from tiled crops, no transcription needed; "stop motion" / "no flicker" → frame-difference
    curve; "timed with the music" → cut-versus-onset test against a shifted-offset null.
    A reply says the footage is someone else's → frame-match it against the earlier clip.
+   A demo looks like it runs live → check the frames for a value they could not know yet.
 
 ## Step 7 — Follow embedded links
 
