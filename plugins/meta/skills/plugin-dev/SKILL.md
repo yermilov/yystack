@@ -59,7 +59,7 @@ reach installed clients). Anything that doesn't serve it is noise — cut it.
 │       ├── .codex-plugin/
 │       │   └── plugin.json        # Codex plugin manifest
 │       ├── README.md              # what the plugin is + its skills (§7)
-│       ├── hooks/                 # optional: hooks.json + the scripts it runs
+│       ├── hooks/                 # optional: hooks.json + scripts/ it runs
 │       └── skills/
 │           └── <skill-name>/
 │               ├── SKILL.md       # the skill (frontmatter + body)
@@ -104,7 +104,8 @@ the two manifests are just packaging.
 for its commands, so one file serves both. Codex runs plugin hooks only with `hooks = true` under
 `[features]` in its config, and only after the user trusts each hook. So a hook can never be the
 only path to anything that matters, and any output its script prints must be JSON both hosts
-accept (a script that prints nothing is fine; the repo's own rules may say more).
+accept (a script that prints nothing is fine; the repo's own rules may say more). Copy the file and
+the output shapes from `references/manifests.md` § Hooks.
 
 **Codex per-skill settings** sit in an optional `agents/openai.yaml` beside a skill's `SKILL.md`:
 its `interface` block names the skill in Codex's UI, and `policy.allow_implicit_invocation: false`
@@ -113,7 +114,8 @@ nearest to Claude's `disable-model-invocation: true` (codex-cli 0.169's own docs
 never on a knowledge skill. Ship one only when you need one of those.
 
 Read `references/manifests.md` when you create a marketplace or plugin from scratch, or a host
-rejects a manifest — it has a copyable template for all four manifests and for `agents/openai.yaml`.
+rejects a manifest — it has a copyable template for all four manifests, for `hooks/hooks.json` and for
+`agents/openai.yaml`.
 
 ## 4. Version discipline — the gotcha that hides your work
 
@@ -347,8 +349,9 @@ No Bun? Install it with the `install-bun` skill, or check those items by hand.
 
 ## Bundled resources
 
-- `references/manifests.md` — copyable templates for the four manifest files. Read it when creating
-  a marketplace or plugin, or when a host rejects a manifest.
+- `references/manifests.md` — copyable templates for the four manifest files, `hooks/hooks.json` and
+  `agents/openai.yaml`. Read it when creating a marketplace, plugin or hook, or when a host rejects a
+  manifest.
 - `references/grouping.md` — the reasoning behind §8. Read it when a placement is contested.
 - `references/trigger-tests.md` — should-fire / should-not prompts. Re-run them after any edit to
   the `description`.

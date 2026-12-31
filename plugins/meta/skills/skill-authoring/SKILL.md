@@ -447,6 +447,15 @@ You don't know a skill helps until you compare **with-skill vs. no-skill** on th
   completeness, brevity, intent, tool use, safety, recoverability). Worth building a harness once
   rather than hand-scoring every time.
 
+**A docs-only probe finds what the text leaves out**, which its author cannot see: you fill the gaps
+from memory. Run one when a change adds or alters something the reader must do. Give a fresh agent
+that cannot write the skill's folder as the only thing it may read, one wish in a user's words, and no
+hint of what changed. Ask for the finished work plus **every place it had to guess**: what it needed,
+what it guessed, and the heading where it looked, and to name anything else it saw: some hosts can add
+the repo's `CLAUDE.md` to a subagent's context. A right guess still counts, because the next model may
+guess otherwise. Fix the text, never explain to that agent, then send a new one. Leave the guesses the
+skill means to leave to judgment, or to a sibling it names.
+
 **Tuning a description or body until the set passes is hill climbing, and it overfits.** Hold some
 prompts out of what you read while editing and drop an edit that makes those worse; once you pick
 between edits by their score, they are no longer held out. Rerun the unchanged skill a few times
@@ -604,7 +613,8 @@ not a check.
 27. Each script is a pure transformation: no supervising, no state, no retry.
 28. Each script is in §5's language order, or says in the file why not.
 29. A script taking a URL matches its host exactly and passes on a canonical URL.
-30. With-skill vs baseline was run on real task prompts.
+30. With-skill vs baseline was run on real task prompts; a new or changed procedure also had a
+    docs-only probe, its guesses closed or left on purpose.
 
 **Maintenance and safety (§8)**
 31. Volatile facts are isolated and say how to re-check them.

@@ -64,6 +64,48 @@ host's validator complains about something not shown here, trust the validator a
 }
 ```
 
+## Hooks — `hooks/hooks.json` (one file, both hosts)
+
+A session-start hook, as the pattern for any event:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/<name>.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+The script needs its executable bit (`chmod +x`), exits 0, and prints one JSON object or nothing. It
+gets the event as JSON on stdin and may ignore it. Check the repo's own rules for its language first.
+The field decides who reads the text:
+
+```json
+{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "for the model"}}
+```
+
+```json
+{"systemMessage": "for the person"}
+```
+
+For `SessionStart` the matcher filters how the session started (`startup`, `resume`, `clear`,
+`compact`, `fork`); without one the hook fires on all of them. Other events and fields differ between
+the hosts, so check both hosts' hook docs before you use one. The manifest check only proves that the
+file parses: a wrong event name or field still passes it, so start a session on each host and look for
+the text. Tell installers in the plugin's README that it has a hook and what Codex needs to run it
+(plugin-dev §3).
+
 ## Skill — `agents/openai.yaml` (Codex, optional)
 
 Beside a skill's `SKILL.md`, only when you need one of these (shape as Codex's own bundled skills
