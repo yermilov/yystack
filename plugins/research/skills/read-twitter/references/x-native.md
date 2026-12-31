@@ -151,8 +151,8 @@ selectors and endpoints drift, so re-check one before quoting it.
      still returns at most 5 items" limit below is a property of the self-thread RECONSTRUCTION
      search, not of this conversation_id query; `since_time:`/`until_time:` are not needed at all
      here, `from:<handle> conversation_id:<root id>` alone is enough; scrolling after the search
-     mounts still surfaces new items, so 3–4 scroll passes (SKILL.md Step 5.2's real-input scroll and
-     ~6 s wait) are worth doing; and when the
+     mounts still surfaces new items, so 3–4 scroll passes (SKILL.md Step 5.2's real-input scroll:
+     `PageDown` and ~4 s, or the wheel and ~6 s) are worth doing; and when the
      artifact lives outside the thread entirely (an app link, say), a second query form works —
      `from:<handle> (apps.apple.com OR app OR download)&f=live`.
 

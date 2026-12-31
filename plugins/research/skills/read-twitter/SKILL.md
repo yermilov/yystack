@@ -215,7 +215,9 @@ run all of Step 5.
    → wait ~6 s → a **separate**, short page-script call (some bridges cap one at ~45 s and don't await
    a returned Promise) that sweeps `document.querySelectorAll('article')` into `sessionStorage`
    (page variables don't survive a navigation). Repeat until the article count stops growing across
-   several passes, or you have enough.
+   several passes, or you have enough. On a **search** page (5.3) a real `PageDown` key press, twice
+   per pass, does the same with ~4 s waits, and returns no screenshot per step where a wheel scroll in
+   a batched call does.
    - **Before each sweep, open clipped posts:** a long self-reply shows only its first lines.
      `document.querySelectorAll('[data-testid="tweet-text-show-more-link"]').forEach(l=>l.click())`
      opens them in one call. Click only that testid — a free-text «Show more» match or a mass
@@ -233,7 +235,7 @@ run all of Step 5.
    invisible on the status page (`references/x-native.md`; usually, not a guarantee). Drop `from:` to
    reach everyone's replies — also the way out when the timeline never mounts (positive reply count,
    one article and a spinner after ~60–90 s and one reload). Do 3–4 scroll passes once it mounts,
-   with the same real-input scroll and ~6 s wait as 5.2. **Empty result** → run the bare
+   with 5.2's real-input scroll (`PageDown` and ~4 s, or the wheel and ~6 s). **Empty result** → run the bare
    `from:<handle>&f=live` control (Capability note) before writing "no self-replies".
 4. **Ranked-view ceiling** — on a root with many replies (suspicious past ~50), scrolling plateaus well
    short of the counter: that is X's capped "Relevant" view, not the end. Use the same

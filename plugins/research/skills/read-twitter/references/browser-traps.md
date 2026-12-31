@@ -32,8 +32,11 @@ believed from an instrument that never moved.
     order given there) — the canonical form for both
     skills. An allowlist filter that keeps `=` still trips the redactor.
 - **The same kind of driver also cuts a long page-script result** (about 1,000 characters, ending in
-  `[TRUNCATED]`), which is too little for a collected reply thread. Do not page through it in slices:
-  put the text into the page and take it with the page-text tool, which has its own, far larger limit:
+  `[TRUNCATED…]`), which is too little for a collected reply thread. Do not page through it in slices.
+  **First return an ARRAY with one string per post, not one joined string**: in Claude in Chrome the
+  cap is per string, so dozens of posts came back whole in one call where the joined text was cut
+  (keep each item under 1,000 characters). Still cut, or one post is longer → put the text into the
+  page and take it with the page-text tool, which has its own, far larger limit:
   `const a=document.createElement('article'); a.style.whiteSpace='pre-wrap'; a.textContent=out;
   document.body.replaceChildren(a)`. This destroys the page, so collect everything first (and keep it
   in `sessionStorage`), then navigate again if you need more. Strip `?`, `&` and `=` as above.
@@ -135,7 +138,7 @@ believed from an instrument that never moved.
   code is actually still running (or has barely started). Write the loop at
   the **top level** with `await` instead of wrapping it in an async function expression, and keep
   it short — one `await` of a few seconds at most, e.g.
-  `await new Promise(r=>setTimeout(r,2000)); JSON.stringify(collect())`. Repeat by making more calls,
+  `await new Promise(r=>setTimeout(r,2000)); collect()` (`collect()` returns an array of strings, see the per-string cap above). Repeat by making more calls,
   not by looping inside one: a long in-page loop hangs the tab (next bullet).
 - **A long async scroll loop inside one page-script call can leave the automation path unresponsive
   for far longer than any single call's own timeout — a different failure from the ordinary timeout
