@@ -12,8 +12,8 @@ Three pieces make the stack: **llama.cpp** serves the model on localhost, the **
 (an adapter trained with reinforcement learning inside pi, published by harness-hub) sits on top
 of the Inkling-2-Mini base weights, and **pi** talks to the server through its chat-completions
 API. The macOS commands below are for llama.cpp 1.1.0 (build 12774) and pi 1.7.0 on Apple
-silicon. Linux and other GPUs take the same `llama-server` and `pi` commands, but nothing here
-was exercised there: say so when you report on another platform.
+silicon. Linux and other GPUs take the same `llama-server` and `pi` commands, but the figures
+here do not cover them: say so when you report on another platform.
 
 **The evidence that closes a setup:** the bundled check prints `OK` for the server and for pi's
 config (without bun: the by-hand reads of `references/measurements.md` §3 all match), the server
@@ -31,7 +31,7 @@ gives you — and while work remains keep exactly one in progress:
 3. Download the adapter (§3)
 4. Download the base GGUF (§3)
 5. Verify the adapter AND the base file: size and SHA-256 of each (§3)
-6. Probe the port: whose server is it? (§4)
+6. Probe the port: whose server is it? (§4; run it once before item 1 too)
 7. Read free memory again, then start `llama-server` with the adapter (§4)
 8. Verify the server with the bundled check (§5)
 9. Merge pi's provider entry (§6)
@@ -87,12 +87,14 @@ conclude nothing about the port from it.
   `--lora`, and every check takes `--no-lora --alias <yours>`. A fit question gets the file size
   as the floor and the margin named as unknown, never a "yes" from §1's table.
 - **A server you did not start is already running**: the user says so or suspects it, or §4's
-  first probe exits 0, 1, 4 or 5 on a llama.cpp server. Whatever started it owns it: use it and
-  verify it with §5–§7, never restart or stop it. Settle this before item 1, so that nothing is
-  downloaded for a server that already works.
+  first probe exits 0, 1, 4, 5 or 7 on a llama.cpp server. Whatever started it owns it: use it and
+  verify it with §5–§7, never restart or stop it. Settle this before
+  item 1, so that nothing is downloaded for a server that already works: on every setup, check for
+  `bun` and run item 6's probe once now. Exit 3 sends you on to item 1 when the user knows of no
+  other server; item 6 then probes again.
   - Read `references/existing-server.md` first and carry the values it finds into every block.
     Exit 3 on 8080 says nothing about a server on another port or on `[::1]`, and another model
-    id or a context of 32768 or more does not rule a server out.
+    id, a context of 49152 or more or a required API key does not rule a server out.
   - A check that ends 0 with those values completes items 1, 3–5 and 7 as *skipped: the server
     already runs*. Item 6 is this check, and item 2 still applies to `pi` and `bun`. With no log
     of yours, §7 confirms the request from the owner's log if the user names it, or reports that
@@ -134,7 +136,7 @@ depends on the architecture, so do not apply it to another model.
 
 | `BASE` | Size | Free memory needed | Machine | Why pick it |
 | --- | --- | --- | --- | --- |
-| `Inkling-2-Mini-IQ4_NL.gguf` | 17.6 GB | about 22 GB | 32 GB RAM or more (run on 36 GB; 32 GB not run) | the smallest file in the base repository, and it fits a 32–36 GB machine |
+| `Inkling-2-Mini-IQ4_NL.gguf` | 17.6 GB | about 22 GB | 32 GB RAM or more (measured on 36 GB; 32 GB is an estimate) | the smallest file in the base repository, and it fits a 32–36 GB machine |
 | `Inkling-2-Mini-Q8_0.gguf` | 27.8 GB | about 32 GB | 48 GB RAM or more | closer to the weights the adapter was trained on (its card's default) |
 
 The free-memory column is the rule; the machine column is where that much is usually free.
@@ -145,7 +147,8 @@ When the free memory cannot reach the IQ4_NL row's figure even after the user cl
 can, stop: no file in the base repository is smaller, so report that it does not fit.
 Disk needs the bytes still to download (a verified file already in `M` needs none) plus 5 GB. If too little memory is free,
 say what is using it and let the user decide what to close. Do not start the server into swap,
-because a swapping run measures the swap. The IQ4_NL figure is measured; the Q8_0 one is an
+because a swapping run measures the swap. The percentage does not show swap already in use, so on
+macOS note `sysctl -n vm.swapusage` too, to compare with after §7's task. The IQ4_NL figure is measured; the Q8_0 one is an
 estimate, its size plus the same margin.
 
 ## 2. Tools
@@ -160,7 +163,9 @@ For anything missing, show the user the command and ask them to run it:
 - llama.cpp: `brew install llama.cpp` on macOS; other platforms, the llama.cpp install page.
 - pi (needs Node.js 22.19 or newer): `npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.7.0`.
   The adapter was trained and evaluated under pi 1.7.0. Leave a pi of another version alone and
-  name the difference in your report.
+  name the difference in your report; drop a `--no-…` or `--tools` flag of §7 or §8 that its
+  `--help` does not list, and say so. Without `--provider` and `--model` send no prompt: pi could
+  then use a hosted model.
 - bun, for the bundled check: the `install-bun` skill where it is installed, else bun's own site.
   Without bun, `references/measurements.md` §3 has the same reads by hand; they replace the check
   in §4, §5 and §6.
@@ -247,6 +252,7 @@ bun run "SKILLDIR/scripts/check-local-stack.ts" --url "http://127.0.0.1:$P" --mo
 | 0 | a server with this alias, this model file, the adapter and the context is already up | use it, skip the start, and leave it running in §9 |
 | 5 | a llama.cpp server there is still loading its model | probe again after a minute, at most three times; still 5 means treat it as 1 |
 | 4 | the right alias, file and context, but it is asleep (or does not say), so the adapter was not read | on a setup run you are about to use it, so first confirm with §1's command that the free memory covers the model (about 22 GB for IQ4_NL), then re-run with `--wake` (the read reloads it) and treat the result as 0 or 1. On a diagnosis, ask before waking |
+| 7 | a server is up and wants its API key (`KEY NEEDED`), or refused the one given (`KEY REFUSED`) | go by *A server that requires an API key* in `references/existing-server.md`: with the key it may be reusable. On a setup, when the user does not want to use that server or its key, set `P` to another port as for 1 |
 | 6 | this shell may not open loopback connections (a sandbox) | nothing is known about the port: do not move to another one. Re-run with the network allowed, or have the user run the check and paste its output |
 | 1 | something else is there | if the `lora` line says the read failed, re-run once first. If `health` passes and `mode` is not printed, it is a llama.cpp server you may be able to reuse: go by `references/existing-server.md`. Otherwise leave it alone; set `P` to another port (8081, …) in every block, probe that one too, and start yours there on a 3 |
 
@@ -255,7 +261,7 @@ and a server started into swap is the failure §1 exists to prevent.
 
 ```bash
 M="$HOME/models/inkling-pi"; P=8080; BASE=Inkling-2-Mini-IQ4_NL.gguf; PROV=local; mkdir -p "$M/run"
-nohup llama-server -m "$M/$BASE" --lora "$M/Inkling-2-Mini-pi-adapted-lora-F16.gguf" \
+nohup env -u LLAMA_API_KEY -u LLAMA_ARG_API_KEY_FILE llama-server -m "$M/$BASE" --lora "$M/Inkling-2-Mini-pi-adapted-lora-F16.gguf" \
   -c 65536 --alias inkling-pi --host 127.0.0.1 --port "$P" -ngl 999 --sleep-idle-seconds 900 \
   >> "$M/run/llama-$P.log" 2>&1 < /dev/null &
 pid=$!; disown; started="$(LC_ALL=C TZ=UTC ps -o lstart= -p "$pid" | xargs)"
@@ -281,13 +287,17 @@ ready=1; i=0; while [ $i -lt 15 ] && kill -0 "$pid" 2>/dev/null; do
   them.
 - **Keep `--host 127.0.0.1`.** The server has no API key and allows every CORS origin (it warns
   about both at startup), so on another interface anyone on the network can use it.
+- `env -u …` keeps a key exported for another server from locking this one: `llama-server` reads
+  both variables.
 - `-c 65536` is the smallest context an agent session is comfortable in and what the measurements
   here used. The adapter's card evaluated at 131072; raise it only with memory to spare. Whenever
-  `-c` is not 65536 (raised, or lowered by the user's choice), set §6's `contextWindow` to it and
-  pass `--min-ctx <that -c>` to every check. pi starts compacting at `contextWindow` minus its
-  `compaction.reserveTokens` (16384 by default in pi 1.7.0), so keep `-c` at 32768 or more. A
-  smaller window also needs pi's compaction settings retuned, which this skill does not cover:
-  say so rather than set it.
+  `-c` is not 65536 (raised, or lowered by the user's choice), set §6's `contextWindow` to it, set
+  `maxTokens` to at most a quarter of it, and pass `--min-ctx <that -c>` to every check.
+- **Keep `-c`, and pi's `contextWindow`, at 49152 or more.** pi 1.7.0 compacts a session once it passes `contextWindow` minus 16384 tokens
+  (`compaction.reserveTokens`), and each time keeps the last 20000 (`compaction.keepRecentTokens`)
+  on top of the system prompt and the summary. At 32768 that is above the limit again at once, so a
+  long session compacts on every turn, and up to 49152 it depends on the size of the prompt. A smaller window needs those two settings changed for this
+  model, which this skill does not cover: say so rather than set it.
 - `--sleep-idle-seconds 900` unloads the model after 15 idle minutes and reloads it on the next
   request, so a forgotten server gives its memory back.
 - The wait makes at most 15 probes, about 90 s, and ends at once if your process has exited (so
@@ -321,16 +331,18 @@ that tool calls work, or that pi reaches this server; §7 covers the last two. W
 
 ## 6. pi's provider entry
 
-pi reads `~/.pi/agent/models.json` (or `models.json` under `$PI_CODING_AGENT_DIR`, when the user
-runs pi with that set, or the directory they pass as `--agent-dir`: then use that path
-everywhere below, and add the same `--agent-dir <dir>` to the pi commands of §7 and §8, so the
-config you checked is the one pi runs with; a pi whose `--help` does not list `--agent-dir`
-takes `PI_CODING_AGENT_DIR=<dir>` in front of the command instead). Before you change the file, copy it beside itself
-(`f="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/models.json"; cp "$f" "$f.bak-$(date +%s)"`, with
-the user's own directory in place of the default when they named one; with no file yet there
-is nothing to copy: create the directory and the file with the entry below). Read the file first and **merge**:
-keep every other provider. If a `local` provider already points somewhere else, add this one
-under another name and set `PROV` to it in every block.
+pi reads `~/.pi/agent/models.json`. When the user runs pi with `PI_CODING_AGENT_DIR` set or with
+`--agent-dir <dir>`, the file is `models.json` in that directory: use that path everywhere below,
+and add the same `--agent-dir <dir>` to the pi commands of §7 and §8, so the config you checked is
+the one pi runs with. A pi whose `--help` does not list `--agent-dir` takes
+`PI_CODING_AGENT_DIR=<dir>` in front of the command instead.
+
+1. Read the file. With no file yet, create the directory and the file with the entry below.
+2. Before you change an existing file, copy it beside itself, with the user's own directory in
+   place of the default when they named one:
+   `f="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/models.json"; cp "$f" "$f.bak-$(date +%s)"`
+3. **Merge**: keep every other provider. If a `local` provider already points somewhere else, add
+   this one under another name and set `PROV` to it in every block.
 
 ```json
 {
@@ -352,7 +364,8 @@ to another listener (for a server that was already running, its own origin as yo
 `"api": "openai-completions"` is the line that matters. Without any `api`, pi 1.7.0 rejects the
 provider: it warns `no "api" specified`, then says `Unknown provider`. With `openai-responses` it
 would use an API the adapter was not trained with (its card says so). `apiKey` is a
-placeholder the server ignores. Do not put a `baseUrl` on the model entry: pi lets a model
+placeholder that a server started without a key ignores, as §4's is; for one that requires a key,
+go by the last section of `references/existing-server.md`, and never write the key itself here. Do not put a `baseUrl` on the model entry: pi lets a model
 override its provider's, and that is how a "local" model ends up calling another host. Then
 verify the file against the server:
 
@@ -391,9 +404,12 @@ cat smoke.txt ) && { [ -n "$before" ] && [ -r "$L" ] && echo " new requests: $((
   from this server when you are its only client.** A good answer with zero new requests came from
   elsewhere. On a server other clients use, the count cannot be attributed: report §6's config
   check as the evidence and say the log check was not conclusive.
+- `401` with `Invalid API Key` means the server requires a key and pi sent another one:
+  `references/existing-server.md` has that case.
 - The scratch directory is a temporary one and holds only `smoke.txt`; the system clears it.
 - `L` is the log of a server YOU started. For a server someone else started, set `L` to its log
-  (ask them where it is); with no log to read, report the request as not confirmed.
+  (ask them where it is). With no log to read, write `L=""`, so that an old log of yours is not
+  counted, and report the request as not confirmed.
 - Reasoning effort needs no flag. With §6's entry pi sends no reasoning setting, with or without
   `--thinking`, so the server's chat template decides; the adapter's card says that default is
   `high`, the effort the adapter was trained with.
@@ -407,13 +423,14 @@ cannot drive pi's full-screen UI). Give it with their provider name and model id
 NO_PROXY="127.0.0.1,localhost,[::1]" no_proxy="127.0.0.1,localhost,[::1]" PI_OFFLINE=1 pi --provider <PROV> --model <model id> --no-extensions --no-mcp
 ```
 
-The three variables and the flags belong to one launch. Tell the user to put them on every pi
+Leave `--no-extensions` out for a user whose provider comes from the `pi-llama` extension
+(`references/existing-server.md`), because it turns that provider off. The three variables and the flags belong to one launch. Tell the user to put them on every pi
 command, `pi --continue` and `pi --resume` included: a session resumed with a bare `pi` runs
 without the proxy bypass and with pi's startup network calls on.
 
 Give the user the start command too. For a server you started that is §4's start block with their
 values written in. For one that was already running it is the owner's own command: ask for it when
-you do not have it, and never offer §4's block in its place, because its alias, context, paths and
+you do not have it (from a server that requires a key, with the key left out), and never offer §4's block in its place, because its alias, context, paths and
 `--lora` may not match that server. The reason to give it: after a reboot, or once the
 server has been stopped, that is how they bring it back.
 
@@ -444,12 +461,12 @@ helps, or what the idle sleep frees.
 
 ## 9. Clean up
 
-Stop only the server you launched, and only while that pid is still the same `llama-server`
-process, by its start time. Write in the two values from §4's `LAUNCH` line:
+Stop only the server you launched, and only while that pid is still the same process, by its name
+and start time. Write in the two values from §4's `LAUNCH` line:
 
 ```bash
-pid=<pid>; started="<started>"
-[ "$(basename "$(ps -o comm= -p "$pid")")" = "llama-server" ] && [ "$(LC_ALL=C TZ=UTC ps -o lstart= -p "$pid" | xargs)" = "$started" ] \
+name=llama-server; pid=<pid>; started="<started>"
+[ "$(basename "$(ps -o comm= -p "$pid")")" = "$name" ] && [ "$(LC_ALL=C TZ=UTC ps -o lstart= -p "$pid" | xargs)" = "$started" ] \
   && kill "$pid" && echo STOPPED || echo "NOT STOPPED: not the process that was launched, or kill failed"
 ```
 
@@ -464,15 +481,9 @@ download is hours on a slow link. In your report, say whether a server is still 
 which port.
 
 If the user stops the setup while the base download still runs, stop that too, but only a
-download this run started: write in the two values from §3's `BASE DOWNLOAD pid=… started=…`
-line. One you found as `ALREADY DOWNLOADING` belongs to whatever started it: leave it running
-and say so. The partial file stays, and §3's command resumes it:
-
-```bash
-d=<pid>; started="<started>"
-[ "$(basename "$(ps -o comm= -p "$d")")" = "curl" ] && [ "$(LC_ALL=C TZ=UTC ps -o lstart= -p "$d" | xargs)" = "$started" ] \
-  && kill "$d" && echo STOPPED || echo "NOT STOPPED: not the download that was started, or kill failed"
-```
+download this run started: the same block with `name=curl` and the two values from §3's
+`BASE DOWNLOAD pid=… started=…` line. One you found as `ALREADY DOWNLOADING` belongs to whatever
+started it: leave it running and say so. The partial file stays, and §3's command resumes it.
 
 ## When it goes wrong
 
@@ -483,17 +494,17 @@ The first two columns are the diagnosis. The fix is for a setup run, or after th
 | Check ends `UNREACHABLE`, exit 3, or pi says the connection was refused (on §4's first probe of a setup this is the normal answer: the port is free) | no server is running on that port | start it: the user's own command, or §4's start block |
 | pi says `Unknown provider` | pi rejected the entry in `models.json` (the warning above that line says why), or `PROV` is misspelled | fix the entry (§6), then run §6's check |
 | `pi -p` prints nothing for minutes, the server is healthy, the log has no new request, and the command has no `< /dev/null` | stdin is open | add `< /dev/null` (§7) |
+| Long sessions are slow on every turn, and pi keeps compacting | pi's `contextWindow` is below §4's 49152 floor, whatever the server's own context is, or skills and context files fill most of the window | raise `contextWindow` up to the server's context (§6), and `-c` too when that is the smaller one (§4); or fewer skills and context files (§8) |
 | The first answer takes minutes, later ones are fast | a large prompt, re-read on every cold start | fewer skills and context files (§8) |
-| Check ends `BLOCKED`, exit 6 | this shell's sandbox blocks loopback reads; the server may be healthy | re-run with the network allowed, or have the user run the check |
-| Check: `lora` FAIL | the read failed (re-run once), or no adapter, or another one (the same adapter under another file name: pass `--adapter <name>`), or an adapter on top of the merged file, which already contains it | your server: restart it with §4's `--lora`, or without it for the merged file. Someone else's: leave it and start yours on another port (§4) |
+| Check ends `BLOCKED`, `LOADING` or `ASLEEP` (exit 6, 5 or 4) | none of these is a fault of the server: this shell may not read loopback, the model is still loading, or the idle sleep unloaded it | the row of that exit code in §4's table |
+| Check ends `KEY NEEDED` or `KEY REFUSED`, exit 7; or pi says `401` with `Invalid API Key`, or `No API key found` | the server was started with an API key, and the check or pi does not have it | *A server that requires an API key* in `references/existing-server.md` |
+| Check: `lora` FAIL | the read failed (re-run once), or no adapter, or one loaded at a scale other than 1, or another one (the same adapter under another file name: pass `--adapter <name>`), or an adapter on top of the merged file, which already contains it | your server: restart it with §4's `--lora`, or without it for the merged file. Someone else's: leave it and start yours on another port (§4). The user's own: offer them their start command with `--lora` added, to restart it themselves, before a second server |
 | Check: `context` FAIL | `-c` was missing or smaller than chosen | restart YOUR server with `-c 65536`, or with the smaller `-c` the user chose |
-| Check ends `LOADING`, exit 5 | the model is still loading | wait and re-run, at most three times (§4) |
-| Check ends `ASLEEP`, exit 4 | the idle sleep unloaded the model | `--wake` reads the adapter and reloads the model (§4) |
-| Check: `pi-context` FAIL, or long sessions fail once they pass the server's `-c` | `contextWindow` is missing (pi assumes 128000) or above the context the check requires of the server | pick one number N, at most the size the check's `context` line reports and at least §4's 32768 floor: set `contextWindow` to N (§6) and pass `--min-ctx N` to every check. A server below the floor needs a larger `-c` (yours) or its owner's decision |
+| Check: `pi-context` FAIL, or long sessions fail once they pass the server's `-c` | `contextWindow` is missing (pi assumes 128000) or above the context the check requires of the server | pick one number N, at most the size the check's `context` line reports and at least §4's 49152 floor: set `contextWindow` to N (§6) and pass `--min-ctx N` to every check. A server below the floor needs a larger `-c` (yours) or its owner's decision |
 | Check: `alias` FAIL, the line lists other names, and everything else passes | the server was started without `--alias`, or with another one; pi still works | none needed on the server. Make pi's model `id` and the check's `--alias` the listed name |
 | Check: `pi-api`, `pi-baseUrl` (another host or port), `pi-model`, `pi-commands` or `pi-auth` FAIL | pi's entry does not point at this server through chat completions | fix that key in `models.json` (§6) |
 | pi answers, zero new requests in the log | pi used another provider | check the two flags and `PROV`, then §6's check |
-| The machine starts swapping | too little free memory for this file and context | stop your server and report the memory numbers; a smaller `-c` is the user's call, and §4's `-c` bullet says what must follow it |
+| The machine starts swapping: the whole machine turns sluggish and, on macOS, `used` in `sysctl -n vm.swapusage` keeps growing while the server answers (other programs move it too, so growth alone is a reason to look) | too little free memory for this file and context | stop your server and report the memory numbers; a smaller `-c` is the user's call, and §4's `-c` bullet says what must follow it |
 
 ## Bundled resources
 
@@ -504,7 +515,8 @@ The first two columns are the diagnosis. The fix is for a setup run, or after th
   the check. Read it for a "why is it slow" or "is X worth enabling" question, or when bun is
   absent.
 - **`references/existing-server.md`** — how to find the origin, model id, file, context and adapter
-  of a server you did not start, and which FAIL lines are harmless. Read it before the first check
+  of a server you did not start, what to do when it requires an API key, and which FAIL lines are
+  harmless. Read it before the first check
   of a diagnosis, and before you reuse a running server.
 - **`references/another-model.md`** — what changes in §1 and §3–§7 for a GGUF model other than
   Inkling-2-Mini. Read it before item 1 of such a run.

@@ -20,6 +20,9 @@ Options:
   --no-lora            Require that NO adapter is applied (a plain base model). Not needed for
                        Inkling-2-Mini-pi-adapted-Q8_0.gguf, which has the pi adapter merged
                        into its weights: the check knows that file and requires none on top
+  --api-key-env <NAME> For a server started with --api-key: the environment variable that holds
+                       the key. The key itself is never taken as an argument and never printed,
+                       and it is sent only to a healthy server that answered 401 or 403 without it
   --wake               Allow the adapter read to wake a sleeping server (reloads the model)
   --pi-config <path>   Also check this pi models.json: the provider must list <alias>
                        exactly once, and that model's effective baseUrl (its own, else the
@@ -53,30 +56,39 @@ Exit codes:
   5  a llama.cpp server is still loading its model (503 "Loading model"); wait and re-run
   6  this shell may not open loopback connections (a sandbox), so nothing is known about the
      port; re-run where the network is allowed
+  7  the server is up but refuses these reads without its API key, or refuses the key given;
+     re-run with --api-key-env. Nothing else about it was checked, the pi config included
 
 The --pi-config check is a reading of the file by this script's rules, not pi's own
 resolution of it.
 
 What a pass does not establish: that the adapter file's contents are the published
-ones (only its name is compared), that tool calls work, or that pi really talks to
-this server. Run one pi task and look for a new request in the server log to
-establish the last two.`;
+ones (only its name is compared), that pi sends the API key a server requires, that tool
+calls work, or that pi really talks to this server. Run one pi task and look for a new request in the server log to
+establish the last three.`;
 
 // A proxy from the environment must never carry a loopback read: the answer would be the
 // proxy's. Bun reads those variables at startup, so the only reliable bypass is to run again
 // without them (measured on bun 1.3.11: neither NO_PROXY nor deleting them at runtime works).
 const PROXY_VARS = ["HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"];
+// With this one set, bun prints every request's headers, the API key included. Deleting it at
+// runtime does not work either.
+const STRIPPED_VARS = [...PROXY_VARS, "BUN_CONFIG_VERBOSE_FETCH"];
 const RELAUNCHED = "CHECK_LOCAL_STACK_RELAUNCHED";
 // pi's documented default when a model entry sets no contextWindow (pi 1.7.0, docs/models-configuration.md).
 const PI_DEFAULT_CONTEXT_WINDOW = 128000;
-if (PROXY_VARS.some((key) => process.env[key])) {
+// Below this, pi 1.7.0's default compaction (starts at the window minus 16384, keeps 20000) has
+// little or no room left and compacts long sessions over and over. A note, not a FAIL: the user may
+// have changed those settings.
+const PI_MIN_USEFUL_WINDOW = 49152;
+if (STRIPPED_VARS.some((key) => process.env[key])) {
   if (process.env[RELAUNCHED]) {
-    console.error("check-local-stack: a proxy variable is still set after the proxy-free relaunch; unset it and re-run.");
+    console.error("check-local-stack: a proxy variable or BUN_CONFIG_VERBOSE_FETCH is still set after the relaunch without them; unset it and re-run.");
     process.exit(2);
   }
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !PROXY_VARS.includes(key)));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !STRIPPED_VARS.includes(key)));
   env[RELAUNCHED] = "1";
-  // --no-env-file: a .env in the working directory must not put the proxy back.
+  // --no-env-file: a .env in the working directory must not put them back.
   const child = Bun.spawnSync([process.execPath, "--no-env-file", ...process.argv.slice(1)], { env, stdout: "inherit", stderr: "inherit" });
   process.exit(child.exitCode ?? 1);
 }
@@ -124,6 +136,7 @@ function parseArgs(argv: string[]) {
     lora: true,
     adapter: "Inkling-2-Mini-pi-adapted-lora-F16.gguf",
     wake: false,
+    apiKeyEnv: "",
     piConfig: "",
     provider: "local",
     json: false,
@@ -148,9 +161,16 @@ function parseArgs(argv: string[]) {
       opts.minCtx = Number(raw);
     } else if (arg === "--no-lora") opts.lora = false;
     else if (arg === "--wake") opts.wake = true;
-    else if (arg === "--pi-config") opts.piConfig = value();
+    else if (arg === "--api-key-env") {
+      opts.apiKeyEnv = value();
+      // The value is not echoed: a key passed here by mistake must not reach the output.
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(opts.apiKeyEnv)) fail("--api-key-env takes the NAME of an environment variable, not the key");
+      if (!process.env[opts.apiKeyEnv]) fail("the variable named by --api-key-env is not set in this shell (its name is not repeated here in case it was the key)");
+    } else if (arg === "--pi-config") opts.piConfig = value();
     else if (arg === "--provider") opts.provider = value();
     else if (arg === "--json") opts.json = true;
+    // Only the name is echoed: `--option=value` may carry a secret after the sign.
+    else if (arg.startsWith("--") && arg.includes("=")) fail(`"${arg.slice(0, arg.indexOf("="))}=…" is not accepted: put a space between an option and its value`);
     else fail(`unknown argument "${arg}"`);
   }
   opts.url = localOrigin(opts.url);
@@ -172,9 +192,9 @@ const BLOCKED_CODES = ["EPERM", "EACCES", "FailedToOpenSocket"];
 const MERGED_MODEL = "Inkling-2-Mini-pi-adapted-Q8_0.gguf";
 
 /** `null` = the read failed for a reason that says nothing about the port. */
-async function getJson(url: string, timeoutMs = 5000): Promise<Reply | null | "refused" | "blocked"> {
+async function getJson(url: string, timeoutMs = 5000, key = ""): Promise<Reply | null | "refused" | "blocked"> {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), redirect: "error" });
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), redirect: "error", headers: key ? { Authorization: `Bearer ${key}` } : {} });
     const text = await res.text();
     try {
       return { status: res.status, body: JSON.parse(text) };
@@ -198,7 +218,7 @@ function sameEndpoint(a: string, b: string): boolean {
   return norm(a) === norm(b);
 }
 
-async function checkServer(opts: ReturnType<typeof parseArgs>): Promise<Check[] | "loading" | "blocked" | null> {
+async function checkServer(opts: ReturnType<typeof parseArgs>): Promise<Check[] | "loading" | "blocked" | "key" | null> {
   const first = await getJson(`${opts.url}/health`);
   if (first === "refused") {
     // Behind a sandbox bun reports a blocked `localhost` as refused, but not a blocked address.
@@ -221,7 +241,17 @@ async function checkServer(opts: ReturnType<typeof parseArgs>): Promise<Check[] 
   const healthOk = health.status === 200 && isRecord(health.body) && health.body.status === "ok";
   checks.push({ name: "health", ok: healthOk, detail: healthOk ? "ok" : `HTTP ${health.status} — is this a llama.cpp server?` });
 
-  const models = reply(await getJson(`${opts.url}/v1/models`));
+  // llama.cpp answers /health without the key and refuses every other read here with 401. The key
+  // goes out only after both, so another service on this port, or a server without a key, never gets it.
+  const refusesAccess = (r: Awaited<ReturnType<typeof getJson>>) => isRecord(r) && (r.status === 401 || r.status === 403);
+  let key = "";
+  let modelsRead = await getJson(`${opts.url}/v1/models`);
+  if (healthOk && refusesAccess(modelsRead)) {
+    key = opts.apiKeyEnv ? (process.env[opts.apiKeyEnv] ?? "") : "";
+    if (key) modelsRead = await getJson(`${opts.url}/v1/models`, 5000, key);
+    if (refusesAccess(modelsRead)) return "key";
+  }
+  const models = reply(modelsRead);
   const ids =
     models && isRecord(models.body) && Array.isArray(models.body.data)
       ? models.body.data.filter(isRecord).map((m) => m.id).filter((id): id is string => typeof id === "string" && id !== "")
@@ -236,7 +266,7 @@ async function checkServer(opts: ReturnType<typeof parseArgs>): Promise<Check[] 
         : `server lists: ${ids.join(", ")} (need ${opts.alias}; a server started with one model ignores the requested name, so pi can still work)`,
   });
 
-  const props = reply(await getJson(`${opts.url}/props`));
+  const props = reply(await getJson(`${opts.url}/props`, 5000, key));
   const body = props && isRecord(props.body) ? props.body : {};
   if (body.role === "router") {
     checks.push({ name: "mode", ok: false, detail: "router: this server was started without a model and loads models on demand, which this check does not cover" });
@@ -262,7 +292,7 @@ async function checkServer(opts: ReturnType<typeof parseArgs>): Promise<Check[] 
     checks.push({ name: "lora", ok: true, skipped: true, detail: "not read: the server is not known to be awake and this read would wake it (--wake)" });
   } else {
     // A woken server reloads the model before it answers, which takes seconds.
-    const lora = reply(await getJson(`${opts.url}/lora-adapters`, awake ? 5000 : 120000));
+    const lora = reply(await getJson(`${opts.url}/lora-adapters`, awake ? 5000 : 120000, key));
     if (!lora || !Array.isArray(lora.body)) {
       checks.push({ name: "lora", ok: false, detail: "the /lora-adapters read failed, so the adapter state is unknown — re-run" });
       return checks;
@@ -423,7 +453,7 @@ async function checkPiConfig(opts: ReturnType<typeof parseArgs>): Promise<Check[
       detail: missing
         ? `no contextWindow: pi assumes ${PI_DEFAULT_CONTEXT_WINDOW} (set it, at most ${opts.minCtx})`
         : valid
-          ? `contextWindow ${window} (need at most the ${opts.minCtx} tokens required of the server)`
+          ? `contextWindow ${window} (need at most the ${opts.minCtx} tokens required of the server)${(window as number) < PI_MIN_USEFUL_WINDOW ? ` NOTE: below ${PI_MIN_USEFUL_WINDOW}, pi's default compaction can repeat on every turn` : ""}`
           : `contextWindow ${JSON.stringify(window)} is not a positive number (set it, at most ${opts.minCtx})`,
     });
   }
@@ -441,6 +471,12 @@ if (server === "blocked") {
   if (opts.json) console.log(JSON.stringify({ ok: false, reachable: false, blocked: true, url: opts.url, checks: [] }));
   else console.log(`BLOCKED  this shell may not open loopback connections, so nothing is known about ${opts.url}; re-run where the network is allowed`);
   process.exit(6);
+}
+if (server === "key") {
+  if (opts.json) console.log(JSON.stringify({ ok: false, reachable: true, keyNeeded: true, url: opts.url, checks: [] }));
+  else if (opts.apiKeyEnv) console.log(`KEY REFUSED  the server at ${opts.url} is up but does not accept the key in the variable --api-key-env names`);
+  else console.log(`KEY NEEDED  the server at ${opts.url} is up but requires an API key; re-run with --api-key-env <NAME of the variable that holds it>`);
+  process.exit(7);
 }
 if (server === null) {
   if (opts.json) console.log(JSON.stringify({ ok: false, reachable: false, url: opts.url, checks: [] }));

@@ -73,6 +73,17 @@ Write in your `P` (§4 may have moved it). On a diagnosis, `U` is the origin
   the `-c` of this run (65536 for Inkling). `is_sleeping` decides the next read. `"role":"router"`
   means a server started without a model, which the skill does not cover.
 
+A `401` or `403` on the last two, when `/health` answered `{"status":"ok"} [200]`, means the server
+requires an API key. Without that answer from `/health` it is another service: never send it the key. Go by the last section of
+`references/existing-server.md`. Where the variable is set, repeat those two reads, and later the
+`/lora-adapters` one, in this form. It keeps the key out of the command line, and `-q`, which must come first, ignores a `.curlrc` that
+could turn on verbose output. Never add `-v`, which prints the key, and leave `/health` as it is, because it needs no key:
+
+```bash
+P=8080; U="http://127.0.0.1:$P"
+printf 'Authorization: Bearer %s' "$LLAMA_API_KEY" | curl -q --noproxy '*' -fsS -m 5 -H @- "$U/props"
+```
+
 The next read wakes a sleeping server (§2), so make it only when the three reads above matched
 (up, your alias, your `BASE`, the context): a server that failed one of them is not yours to
 wake. On a diagnosis another alias alone does not count as a failure: the server ignores it. When `/props` said `is_sleeping` is true (or said nothing), follow the skill's §4 row for
@@ -101,7 +112,7 @@ a separate adapter, which is the required answer for another GGUF model served w
   provider's. The effective `baseUrl` must be this server's `/v1` (on a diagnosis, the same
   origin without `/v1` works too and is never the cause) and the effective `"api"` must be
   `"openai-completions"`. The model's `contextWindow` must be set (pi assumes 128000 without it) and at most the `-c`
-  of this run, 65536 for Inkling (pi compacts by it, so a larger one overruns the server). No `apiKey` or header value of the provider or the model may
+  of this run, 65536 for Inkling (pi compacts by it, so a larger one overruns the server, and one below 49152 can make it compact on every turn). No `apiKey` or header value of the provider or the model may
   start with `!`: pi runs such a value as a shell command on every request. The same holds for the
   `headers` of a `modelOverrides` entry for this model id, and for a `"key"` stored under the provider's name in `auth.json` in the same directory.
 

@@ -33,14 +33,17 @@ judge only the check that runs with all of them.
      check also uses it to pick the entry it reads in `models.json`. Never replace it with the name
      the server lists, or the check reads another entry than the broken one.
    - `no model list` on that line means the read itself failed: re-run it.
+   - `KEY NEEDED` instead of these lines (exit 7): go by the last section here, then come back.
    - `model`: set `BASE` to the file it reports. On a setup, only the files of §1's table and
-     `Inkling-2-Mini-pi-adapted-Q8_0.gguf` are this model; with another file, this is not the
-     server the skill sets up. The Q8_0 one named `pi-adapted` (the first option on the adapter's
+     `Inkling-2-Mini-pi-adapted-Q8_0.gguf` are Inkling-2-Mini; with another file, this is not the
+     server the skill sets up, unless it is the model the user asked for: then reuse it with
+     `--no-lora`, by the Server and Checks bullets of `references/another-model.md`. The Q8_0 one named `pi-adapted` (the first option on the adapter's
      card) has the adapter merged into its weights: report it as applied, and never add `--lora`
      to that server.
-   - `context` of another size, 32768 or more: pass it as `--min-ctx` to every check, and set §6's
-     `contextWindow` to it (on a diagnosis, what matters is that `contextWindow` fits it). Less
-     than 32768 is a cause to report, and such a server is not reused (§4's `-c` bullet says why).
+   - `context` of another size, 49152 or more: pass it as `--min-ctx` to every check, and set §6's
+     `contextWindow` to it. On a diagnosis, `contextWindow` must be at most this size and at least
+     49152: a smaller one, or a smaller server, is a likely cause of long sessions that keep
+     compacting. A server below 49152 is not reused on a setup (§4 says why).
    - `lora`: a user who renamed the adapter file needs `--adapter <its name>`, and one who runs the
      plain base model on purpose needs `--no-lora`.
 4. **Run the check again with all of these values**, and judge that run, not the earlier ones.
@@ -52,3 +55,41 @@ mismatches and judge by the other lines:
   requested name.
 - `pi-baseUrl`, when the URL it prints is this server's own origin without `/v1`: it answers there
   too. Another host or port is a real cause.
+
+## A server that requires an API key
+
+A `llama-server` started with `--api-key` (or with `LLAMA_API_KEY` or a key file) answers `/health`
+to anyone and refuses every other read with `401`. It is healthy: do not start a second server
+because of it.
+
+The key is the user's secret. Do not ask them to paste it into the conversation, do not look for it
+in the server's command line or files, and never write it into a command, a file or your report.
+When you need the user's start command, ask for it with the key left out. For the report, the same
+command works without its `--api-key` part where `LLAMA_API_KEY` is set: `llama-server` reads it.
+Work with the name of an environment variable instead:
+
+1. Ask the user to have the key in a variable, `LLAMA_API_KEY` unless they already use another
+   name. In their own terminal `read -rs LLAMA_API_KEY; export LLAMA_API_KEY` takes it without
+   showing it or saving it in the shell history. Your shell does not see a variable set there, and
+   the check then stops with exit 2 and says so: from here on, give them every check and pi command
+   to run in that terminal, and work from the output they paste.
+2. Add `--api-key-env LLAMA_API_KEY` (the name, never the value) to every check, and go back to
+   step 3 of the list above, which goes on as for any other server. `KEY REFUSED` means the variable
+   holds another key than the server's: tell the user, and guess nothing.
+3. On a setup, give this server a provider of its own in §6, with a new name in `PROV` and
+   `"apiKey": "$LLAMA_API_KEY"`. Every model under a provider inherits its key, so in a shared one a
+   model that points at another host would send it there. pi reads the variable when it starts, so it
+   has to be set in every shell that runs pi: say so with §8's command. A key stored for this
+   provider in `auth.json` wins over the entry.
+4. **Send no prompt through pi, in §7, in §8 or in a session, before §6's config check ends in
+   `OK`**: an entry that points at another host would send the key there (`pi --version` and `--help`
+   send nothing). With the `pi-llama` extension there is no entry to check. It sends
+   `LLAMA_API_KEY` to the address in `LLAMA_BASE_URL`, or to `http://localhost:9931/v1` when that is
+   not set, so confirm first that this address is this server.
+5. The check does not compare the key pi sends with the server's; §7's task does. `401` with
+   `Invalid API Key` means that pi sent another key, and `No API key found` that the variable is not
+   set in that shell.
+
+On a diagnosis, change nothing: report which of these is the cause. If the user will not use the key
+here, report the server as up and everything else about it as not checked. On a setup they may
+prefer a server of their own on another port (§4), which costs the memory and the download again.

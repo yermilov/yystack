@@ -40,8 +40,7 @@ for Inkling-2-Mini carries over to it. Every § below is a section of `SKILL.md`
   ```
 - **Server (§4):** drop the `--lora` flag and choose your own `--alias`. Set `-c` to what the
   model was trained for and the memory allows, not to Inkling's 65536, carry that number as
-  §4's `-c` bullet says, and set `maxTokens` to at most a
-  quarter of it. Keep everything else. Serving a model does not make it call tools: if §7's
+  §4's `-c` bullet says, `maxTokens` included. Keep everything else. Serving a model does not make it call tools: if §7's
   task fails on a healthy server, report that this model did not complete a tool call under pi.
 - **Checks (§4–§6):** add `--no-lora --alias <yours>` to every check (it then requires that no adapter is applied) and keep `--model-file
   "$BASE"`, which is what tells your file from another one served under the same alias. Use the
