@@ -1,7 +1,7 @@
 # meta
 
 The **meta** plugin — the tooling for building a skills marketplace itself. Every marketplace
-bootstrapped with `clone-marketplace` carries a copy of it. It ships seven skills and a session-start hook:
+bootstrapped with `clone-marketplace` carries a copy of it. It ships eight skills and a session-start hook:
 
 ## Skills
 
@@ -62,6 +62,12 @@ bootstrapped with `clone-marketplace` carries a copy of it. It ships seven skill
   installer for the user to run; verifies by the binary's absolute path and fixes PATH. Trigger when
   Bun is missing or too old — the session-start check reports it isn't installed, a shell says
   `command not found: bun`, a script needs a newer Bun, or the user asks to "install bun".
+- **choose-model-effort** — pick the model and the reasoning effort for a piece of agent work on Claude
+  Code or Codex: a table from kind of work to pair, four hard rules (research at `high`, long
+  check-and-fix loops at `xhigh`, no Haiku, Sonnet only for a clear script), and the next step for
+  each kind of failure. `references/sources.md` holds the vendor guidance and how to update the table.
+  Trigger on "which model should this run on", "Sonnet or Opus for this task", or "it failed on
+  medium, what now".
 
 ## Session-start hook
 
