@@ -37,7 +37,7 @@
 ## Table cases
 
 Give a fresh agent only `SKILL.md` and these briefs; it must answer with the pair in brackets
-(Claude Code).
+(Claude Code, unless the case names Codex).
 
 1. Find out why nightly imports sometimes lose rows; no repro. [Opus `high`]
 2. Build a detailed 3D model of a bridge, render it, compare with photos, fix until it matches. [Opus `xhigh`]
@@ -50,3 +50,9 @@ Give a fresh agent only `SKILL.md` and these briefs; it must answer with the pai
 9. The Opus `high` run read the failing case, had the whole context and still blamed the wrong function.
    [Fable `high`]
 10. The Sonnet `medium` run fixed the wrong page because the brief named two. [same pair, rewrite the brief]
+11. Codex: plan a very complex feature that touches every service. [Astra `medium`]
+12. Codex: exceptionally hard research across conflicting papers. [Astra `high`]
+13. Codex: every hour, run the skill that collects prices and lists each step. [Luna `medium`]
+14. Codex: the Astra `medium` run read the failing case with full context and still concluded wrongly.
+    [Astra `high`]
+15. This unit test fails on every run; find out why and fix it. [Opus `medium`]

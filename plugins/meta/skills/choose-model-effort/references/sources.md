@@ -15,19 +15,24 @@
   2.5 times the cost. They are for 5.5; do not carry them over to another version.
 - Anthropic's effort documentation
   (<https://platform.claude.com/docs/en/build-with-claude/effort>): start Opus 5.6 and Sonnet 5.6 at
-  `medium`, Fable 5.2 at `high`.
+  `medium`, Fable 5.2 at `high`. The guide above starts Fable at `medium` instead; this table follows the
+  effort documentation.
 
 ## Where this table differs from it on purpose
 
 These are this skill's own rulings, not the vendor's:
 
 - Research is pinned to `high`, and modelling or long check-and-fix loops to `xhigh`.
-- Haiku is left out. The vendor recommends it for high-volume classification, routing and extraction
-  through the API; agent work is not that.
+- Haiku is left out. The vendor recommends it for classification, routing and extraction, and also for
+  subagents on a larger model's side tasks and for agentic coding at `medium`; this table excludes it
+  from agent work anyway.
 - Sonnet is limited to scripted work, so small but ambiguous tasks go to Opus.
 - The step after a failure depends on how the run failed. The vendor gives one fixed order, which is
   the «Cannot tell» row here.
-- The Codex column is a mapping by tier, not OpenAI's guidance.
+- The next model up starts at its own starting effort. The vendor starts it lower than the effort the
+  smaller model ran at, so after Opus `high` it would try Fable below `high`.
+- The Codex column is a mapping by tier, not OpenAI's guidance. It has no `low` pair: Luna offers the
+  level, and the table leaves it out by choice, not because the host lacks it.
 
 ## Updating the table
 
@@ -37,8 +42,10 @@ a default without saying so.
 1. List what the host offers. Codex: `codex debug models` prints JSON; the entries with
    `"visibility": "list"` are selectable, each with its `supported_reasoning_levels`. Claude Code: the
    `/model` picker, or the models page of the vendor's documentation.
-2. Replace a superseded id with its successor in the same tier, in `SKILL.md` and here. Keep the rows:
-   they describe work, and work does not change with a release.
+2. Edit the marketplace's source, not an installed copy, which the next update overwrites. Replace a
+   superseded id with its successor in the same tier throughout `SKILL.md` (the table, the fallback under
+   it, the family names, the starting efforts in §3), here, and in `trigger-tests.md`. Keep the rows: they describe work, and work
+   does not change with a release.
 3. Read the vendor's recommended starting effort for the new model, because effort levels do not carry
    over between versions one to one.
 4. Re-read the four rules against the new lineup. A rule about a weak model may no longer hold for its
